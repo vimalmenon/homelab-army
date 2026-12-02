@@ -6,6 +6,11 @@ resources:
   - service.yaml
   - ingress.yaml
 
+# The admin dashboard is built and published by vimalmenon/web
+# (.github/workflows/admin-image.yml) as ghcr.io/vimalmenon/web-admin:<commit sha>.
+# Previously this was micro-army/services/helios. Pinned to an exact commit: there
+# is no moving tag, so a rollback is a one-line change here.
 images:
   - name: ghcr.io/vimalmenon/micro-army/helios
-    newTag: dc5d334
+    newName: ghcr.io/vimalmenon/web-admin
+    newTag: 30da8f6f0a1f7802564bc791294f24e3da60f13d
