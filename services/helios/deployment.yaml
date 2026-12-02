@@ -18,6 +18,23 @@ spec:
           image: ghcr.io/vimalmenon/micro-army/helios
           ports:
             - containerPort: 80
+          # The dashboard's nginx proxies /admin-api/ to Hestia and adds the
+          # X-API-Key header there, so the credential never reaches the browser
+          # bundle. Injected from the same Secret Hestia reads.
+          env:
+            - name: HESTIA_UPSTREAM
+              value: http://hestia.microservices.svc.cluster.local:8000
+            - name: HESTIA_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: hestia-secrets
+                  key: api_key
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 80
+            initialDelaySeconds: 3
+            periodSeconds: 10
           resources:
             requests:
               cpu: 50m
