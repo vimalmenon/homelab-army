@@ -39,6 +39,8 @@ spec:
           value: "5432"
         - name: PAPERLESS_URL
           value: https://documents.completeautomate.com
+        - name: PAPERLESS_ALLOWED_HOSTS
+          value: "*"
         - name: PAPERLESS_TIME_ZONE
           value: Asia/Singapore
         - name: PAPERLESS_OCR_LANGUAGE
