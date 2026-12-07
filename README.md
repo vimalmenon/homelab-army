@@ -187,8 +187,39 @@ This cluster runs on the philosophy of **CICD — Continuous Integration, Contin
 | n8n | `n8n.completeautomate.com` | Basic auth |
 | Slides | `slides.completeautomate.com` | Authelia SSO |
 | Vaultwarden | `vault.completeautomate.com` | Authelia SSO |
-| Helios | `admin.completeautomate.com` | None (Cloudflare) |
+| Helios | `admin.completeautomate.com` | Google (Cognito) |
 | Hestia | `hestia.completeautomate.com` | None (Cloudflare) |
+
+## 🔐 Google (Cognito) Auth
+
+Single sign-in across the web apps is **AWS Cognito** — user pool `krishivmenon`
+(`us-east-1`) with **Google** as the identity provider. One pool, three app
+clients, all with Google enabled.
+
+### Which apps have Google sign-in
+
+| App | URL / service | Backend | Auth check |
+|-----|---------------|---------|------------|
+| ✅ Admin dashboard | `admin.completeautomate.com` | hestia | `require_admin` → `Admin` group |
+| ✅ Wiki | `wiki.completeautomate.com` (athena) | athena | `require_user` (write routes) |
+| ✅ Marketing site | `completeautomate.com` | — | Cognito Hosted UI (`AuthContext`) |
+| ⬜ Portfolio | `vimalmenon.com` | — | none |
+
+### Cognito app clients
+
+| Client | Used by |
+|--------|---------|
+| `admin-completeautomate` | Admin dashboard |
+| `wiki-completeautomate` | Wiki (athena) |
+| `krishivmenon` | Unmapped — personal app? (has `phone` scope) |
+
+### Scopes checklist (per-app authorization)
+
+- [ ] Create a Cognito **resource server** (e.g. `https://api.completeautomate.com`)
+- [ ] Define scopes — one per app (`admin`, `wiki`, `personal`)
+- [ ] Add each scope to its app client's `AllowedOAuthScopes`
+- [ ] Frontend: request the scope (Amplify / Next.js config)
+- [ ] Backend: verify the `scope` claim in addition to the group
 
 ## 🔑 Secrets Management
 
