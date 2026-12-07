@@ -5,7 +5,7 @@ metadata:
   namespace: microservices
   annotations:
     traefik.ingress.kubernetes.io/router.entrypoints: web,websecure
-    traefik.ingress.kubernetes.io/router.middlewares: authelia-add-https@kubernetescrd,authelia-authelia-forwardauth@kubernetescrd
+    traefik.ingress.kubernetes.io/router.middlewares: authelia-add-https@kubernetescrd
 spec:
   rules:
     - host: admin.completeautomate.com

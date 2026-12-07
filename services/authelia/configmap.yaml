@@ -46,8 +46,6 @@ data:
           policy: one_factor
         - domain: argocd.completeautomate.com
           policy: one_factor
-        - domain: admin.completeautomate.com
-          policy: one_factor
         - domain: grafana.homelab.local
           policy: one_factor
         - domain: prometheus.homelab.local
