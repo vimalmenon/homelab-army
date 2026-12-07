@@ -33,6 +33,14 @@ spec:
             secretKeyRef:
               name: hestia-secrets
               key: api_key
+        - name: COGNITO_USER_POOL_ID
+          value: [REDACTED]
+        - name: COGNITO_APP_CLIENT_ID
+          value: [REDACTED]
+        - name: COGNITO_REGION
+          value: us-east-1
+        - name: COGNITO_ADMIN_GROUP_NAME
+          value: Admin
         livenessProbe:
           httpGet:
             path: /health
