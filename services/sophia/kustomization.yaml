@@ -8,4 +8,4 @@ resources:
 
 images:
   - name: ghcr.io/vimalmenon/micro-army/sophia
-    newTag: 6a3b959
+    newTag: 3f779d2
