@@ -74,14 +74,16 @@ data:
           policy: bypass
         - domain: plan.completeautomate.com
           policy: one_factor
-        # ⚠️ This wildcard bypasses everything not listed above. It silently
-        # defeats forward-auth: an ingress can point at the authelia-forwardauth
-        # middleware and still be wide open, because Authelia answers the auth
-        # subrequest with 200. The wiki's full CRUD API was public until
-        # 2026-11-12 for exactly this reason. Prefer one_factor here and bypass
-        # the genuinely public hosts (invite, auth) individually.
-        - domain: "*.completeautomate.com"
+        # Own-auth services keep their own login; exempt them from SSO.
+        - domain: vault.completeautomate.com
           policy: bypass
+        - domain: ops.completeautomate.com
+          policy: bypass
+        # Default everything else under *.completeautomate.com to SSO. (Was
+        # `bypass`, which silently made grafana/prometheus/status/etc. fully
+        # public despite the forward-auth middleware.)
+        - domain: "*.completeautomate.com"
+          policy: one_factor
     session:
       name: authelia_session
       secret: REPLACED_BY_ENV_VAR_session_secret
