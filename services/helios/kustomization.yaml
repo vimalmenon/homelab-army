@@ -13,4 +13,4 @@ resources:
 images:
   - name: ghcr.io/vimalmenon/micro-army/helios
     newName: ghcr.io/vimalmenon/web-admin
-    newTag: ee0ef27de966d77a8474861fd6938b62a8305f46
+    newTag: dfb71faf08a9e8d6ed1a95f957abf55c0dc48827
