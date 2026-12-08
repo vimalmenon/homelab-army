@@ -29,6 +29,10 @@ spec:
           value: http://pythia.microservices.svc.cluster.local:8000
         - name: LOKI_SVC_URL
           value: http://loki.loki.svc.cluster.local:3100
+        - name: PROMETHEUS_SVC_URL
+          value: http://prometheus-kube-prometheus-prometheus.monitoring.svc.cluster.local:9090
+        - name: GRAFANA_SVC_URL
+          value: http://prometheus-grafana.monitoring.svc.cluster.local
         - name: COGNITO_USER_POOL_ID
           value: us-east-1_HpRZ4Dq8E
         - name: COGNITO_APP_CLIENT_ID
