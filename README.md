@@ -26,17 +26,17 @@ homelab-army is a GitOps-powered Kubernetes cluster running on three Raspberry P
 | 📈 **Grafana Stack**   | `apps/grafana-stack.yaml`       | Prometheus + Grafana monitoring           |
 | 🌍 **MetalLB**         | `apps/metallb.yaml`             | Bare-metal load balancer                  |
 | 💾 **NFS Provisioner** | `apps/nfs-provisioner.yaml`     | Dynamic NFS storage provisioning          |
-| 🚇 **Tunnel Sync**     | `apps/tunnel-sync.yaml`         | Auto-syncs ingresses → Cloudflare tunnel  |
+| 🚇 **Arachne**         | `apps/arachne.yaml`             | Auto-syncs ingresses → Cloudflare tunnel  |
 | 📊 **Uptime Kuma**     | `apps/uptime-kuma.yaml`         | Uptime monitoring dashboard               |
 | 🌐 **NetAlertX**       | `apps/netalertx.yaml`           | Network device discovery & alerts         |
 | 🤖 **n8n**             | `apps/n8n.yaml`                 | Workflow automation                       |
 | 🛡️ **Pi-hole**        | `apps/pihole.yaml`              | DNS sinkhole & ad-blocker                 |
 | 📽️ **Slides**         | `apps/slides.yaml`              | Presentation server                       |
-| 🏠 **Homepage**        | `apps/homepage.yaml`            | Homelab dashboard with service links      |
-| 🪣 **s3-svc**          | `apps/s3-svc.yaml`              | S3 file storage microservice              |
-| 📬 **email-svc**       | `apps/email-svc.yaml`           | Email sending microservice                |
-| 🗄️ **dynamo-svc**     | `apps/dynamo-svc.yaml`          | DynamoDB gateway microservice             |
-| 💬 **messages-svc**    | `apps/messages-svc.yaml`        | Contact form submission microservice      |
+| 🏠 ~~Homepage~~        | (retired)                       | Homelab dashboard — not deployed          |
+| 🪣 **Atlas**           | `apps/atlas.yaml`               | S3 file storage microservice              |
+| 📬 **Iris**            | `apps/iris.yaml`                | Email sending microservice                |
+| 🗄️ **Clio**            | `apps/clio.yaml`                | DynamoDB gateway microservice             |
+| 💬 **Angelos**         | `apps/angelos.yaml`             | Contact form submission microservice      |
 | 🏛️ **Hestia**         | `apps/hestia.yaml`              | Admin backend — messages & leads API      |
 | 📝 **Loki**            | `apps/loki.yaml`                | Log aggregation                           |
 | 📝 **Promtail**        | `apps/promtail.yaml`            | Log shipper (cluster-wide DaemonSet)      |
