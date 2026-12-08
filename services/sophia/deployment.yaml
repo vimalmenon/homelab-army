@@ -1,0 +1,48 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sophia
+  namespace: microservices
+  labels:
+    app: sophia
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: sophia
+  template:
+    metadata:
+      labels:
+        app: sophia
+    spec:
+      containers:
+      - name: sophia
+        image: ghcr.io/vimalmenon/micro-army/sophia:08afb5d
+        imagePullPolicy: Always
+        ports:
+        - containerPort: 8000
+          protocol: TCP
+        env:
+        - name: ATHENA_SVC_URL
+          value: http://athena.microservices.svc.cluster.local:8000
+        - name: PYTHIA_SVC_URL
+          value: http://pythia.microservices.svc.cluster.local:8000
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 8000
+          initialDelaySeconds: 5
+          periodSeconds: 15
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: 8000
+          initialDelaySeconds: 3
+          periodSeconds: 10
+        resources:
+          requests:
+            cpu: 100m
+            memory: 128Mi
+          limits:
+            cpu: 300m
+            memory: 256Mi
