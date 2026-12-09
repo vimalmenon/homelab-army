@@ -16,7 +16,7 @@ metadata:
   namespace: microservices
   annotations:
     traefik.ingress.kubernetes.io/router.entrypoints: web,websecure
-    traefik.ingress.kubernetes.io/router.middlewares: admin-to-hestia@kubernetescrd
+    traefik.ingress.kubernetes.io/router.middlewares: microservices-admin-to-hestia@kubernetescrd
 spec:
   ingressClassName: traefik
   rules:
