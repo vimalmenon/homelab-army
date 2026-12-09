@@ -4,6 +4,7 @@ kind: Kustomization
 resources:
   - angelos.yaml
   - arachne.yaml
+  - argus.yaml
   - athena.yaml
   - atlas.yaml
   - authelia.yaml
