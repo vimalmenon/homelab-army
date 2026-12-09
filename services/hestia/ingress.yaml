@@ -5,6 +5,7 @@ metadata:
   namespace: microservices
   annotations:
     traefik.ingress.kubernetes.io/router.entrypoints: web,websecure
+    traefik.ingress.kubernetes.io/router.middlewares: authelia-add-https@kubernetescrd
 spec:
   ingressClassName: traefik
   rules:
@@ -26,6 +27,20 @@ spec:
                 name: hestia
                 port:
                   number: 8000
+            path: /api/v1/services/status
+            pathType: Prefix
+          - backend:
+              service:
+                name: hestia
+                port:
+                  number: 8000
+            path: /api/v1/cluster/nodes
+            pathType: Prefix
+          - backend:
+              service:
+                name: helios
+                port:
+                  number: 80
             path: /
             pathType: Prefix
   tls:
