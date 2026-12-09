@@ -38,9 +38,9 @@ homelab-army is a GitOps-powered Kubernetes cluster running on three Raspberry P
 | 🗄️ **Clio**            | `apps/clio.yaml`                | DynamoDB gateway microservice             |
 | 💬 **Angelos**         | `apps/angelos.yaml`             | Contact form submission microservice      |
 | 🏛️ **Hestia**         | `apps/hestia.yaml`              | Admin backend — messages & leads API      |
-| 📝 **Loki**            | `apps/loki.yaml`                | Log aggregation                           |
-| 📝 **Promtail**        | `apps/promtail.yaml`            | Log shipper (cluster-wide DaemonSet)      |
-| 📝 **Loki Datasource** | `apps/loki-datasource.yaml`     | Grafana Loki data source config           |
+| 📝 **Loki**            | `loki` Helm release             | Log aggregation via Helm                  |
+| 📝 **Promtail**        | `loki` Helm release             | Log shipper (cluster-wide DaemonSet) via Helm |
+| 📝 **Loki Datasource** | `services/loki/datasource.yaml` | Grafana Loki data source config           |
 | 🔑 **External Secrets**| `apps/external-secrets.yaml`    | ESO operator deployment                   |
 | 💾 **Backup (PVC + k8s)**   | `apps/homelab-backup.yaml`      | PVC data + k8s manifests → S3 (daily 3am) |
 | 💾 **Backup (k3s server)**  | `apps/k3s-server-backup.yaml`   | DB + TLS + token → S3 (daily 2am)         |
@@ -84,7 +84,7 @@ homelab-army/
     ├── k3s-server-backup/    # DB + TLS + token → S3 (daily 2am)
     ├── homepage/             # Homelab dashboard
     ├── kube-router/          # Network policy DaemonSet
-    ├── loki/                 # Log aggregation
+    ├── loki/                 # Loki datasource
     ├── messages-svc/         # Contact form submission
     ├── n8n/                  # Workflow automation
     ├── netalertx/            # Network discovery
