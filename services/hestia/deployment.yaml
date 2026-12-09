@@ -34,9 +34,15 @@ spec:
               name: hestia-secrets
               key: api_key
         - name: COGNITO_USER_POOL_ID
-          value: us-east-1_HpRZ4Dq8E
+          valueFrom:
+            secretKeyRef:
+              name: cognito-creds
+              key: COGNITO_USER_POOL_ID
         - name: COGNITO_APP_CLIENT_ID
-          value: 3hnui3f34l8ti1kqutfql4nah2
+          valueFrom:
+            secretKeyRef:
+              name: cognito-creds
+              key: COGNITO_APP_CLIENT_ID
         - name: COGNITO_REGION
           value: us-east-1
         - name: COGNITO_ADMIN_GROUP_NAME
