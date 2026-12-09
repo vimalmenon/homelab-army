@@ -8,4 +8,4 @@ resources:
 
 images:
   - name: ghcr.io/vimalmenon/micro-army/argus
-    newTag: "2f45c45"
+    newTag: "a716770"
