@@ -1,0 +1,35 @@
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: admin-to-hestia
+  namespace: microservices
+spec:
+  redirectRegex:
+    regex: '^https?://admin\.completeautomate\.com(.*)$'
+    replacement: 'https://hestia.completeautomate.com${1}'
+    permanent: true
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: admin-redirect
+  namespace: microservices
+  annotations:
+    traefik.ingress.kubernetes.io/router.entrypoints: web,websecure
+    traefik.ingress.kubernetes.io/router.middlewares: admin-to-hestia@kubernetescrd
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: admin.completeautomate.com
+      http:
+        paths:
+          - backend:
+              service:
+                name: helios
+                port:
+                  number: 80
+            path: /
+            pathType: Prefix
+  tls:
+    - hosts:
+        - admin.completeautomate.com
