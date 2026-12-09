@@ -17,7 +17,7 @@ spec:
       - name: pythia-api
         image: ghcr.io/vimalmenon/micro-army/pythia
         imagePullPolicy: Always
-        args: ["sh", "-c", "cd /app/src && python3 -u -m uvicorn main:app --host 0.0.0.0 --port 8000"]
+        args: ["sh", "-c", "python3 -u -m uvicorn src.main:app --host 0.0.0.0 --port 8000"]
         ports:
         - containerPort: 8000
         env:
