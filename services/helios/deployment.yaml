@@ -25,7 +25,7 @@ spec:
             - name: HESTIA_UPSTREAM
               value: http://hestia.microservices.svc.cluster.local:8000
             - name: SOPHIA_UPSTREAM
-              value: http://sophia.microservices.svc.cluster.local:8000
+              value: http://hestia.microservices.svc.cluster.local:8000
             - name: HESTIA_API_KEY
               valueFrom:
                 secretKeyRef:
