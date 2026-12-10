@@ -23,14 +23,16 @@ spec:
               \ python3 >/dev/null 2>&1\n\nDATE=$(date -u +%Y-%m-%d)\nBACKUP_DIR=\"\
               /tmp/k3s-backup\"\nmkdir -p \"$BACKUP_DIR\"\n\necho \"=== Backing up\
               \ k3s server data ===\"\nSRV=\"/host/var/lib/rancher/k3s/server\"\n\
-              mkdir -p \"$BACKUP_DIR/server\"\ncp -a \"$SRV/db/\" \"$BACKUP_DIR/server/db/\"\
-              \ncp -a \"$SRV/token\" \"$BACKUP_DIR/server/\" 2>/dev/null || true\n\
-              cp -a \"$SRV/tls/\" \"$BACKUP_DIR/server/tls/\" 2>/dev/null || true\n\
-              cp -a \"$SRV/cred/\" \"$BACKUP_DIR/server/cred/\" 2>/dev/null || true\n\
-              \necho \"=== Creating tar.gz ===\"\ntar -czf /tmp/k3s-server-backup.tar.gz\
-              \ -C /tmp k3s-backup .\n\nSIZE=$(stat -c %s /tmp/k3s-server-backup.tar.gz)\n\
-              echo \"=== Backup size: $SIZE bytes ===\"\n\necho \"=== Uploading to\
-              \ S3 ===\"\nS3_KEY=\"backups/k3s-server/$DATE/k3s-server-backup.tar.gz\"\
+              mkdir -p \"$BACKUP_DIR/server/db\"\ncp -a \"$SRV/db/state.db\" \"$BACKUP_DIR/server/db/\"\
+              \ 2>/dev/null || true\ncp -a \"$SRV/db/state.db-wal\" \"$BACKUP_DIR/server/db/\"\
+              \ 2>/dev/null || true\ncp -a \"$SRV/db/state.db-shm\" \"$BACKUP_DIR/server/db/\"\
+              \ 2>/dev/null || true\ncp -a \"$SRV/token\" \"$BACKUP_DIR/server/\"\
+              \ 2>/dev/null || true\ncp -a \"$SRV/tls/\" \"$BACKUP_DIR/server/tls/\"\
+              \ 2>/dev/null || true\ncp -a \"$SRV/cred/\" \"$BACKUP_DIR/server/cred/\"\
+              \ 2>/dev/null || true\n\necho \"=== Creating tar.gz ===\"\ntar -czf\
+              \ /tmp/k3s-server-backup.tar.gz -C /tmp k3s-backup .\n\nSIZE=$(stat\
+              \ -c %s /tmp/k3s-server-backup.tar.gz)\necho \"=== Backup size: $SIZE\
+              \ bytes ===\"\n\necho \"=== Uploading to S3 ===\"\nS3_KEY=\"backups/k3s-server/$DATE/k3s-server-backup.tar.gz\"\
               \naws s3 cp /tmp/k3s-server-backup.tar.gz \"s3://${BUCKET}/${S3_KEY}\"\
               \n\necho \"=== Pruning backups older than ${RETENTION_DAYS} days ===\"\
               \nCUTOFF=$(python3 -c \"from datetime import datetime, timedelta, timezone;\
