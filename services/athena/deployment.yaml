@@ -32,7 +32,7 @@ spec:
         - name: ALLOWED_EXTENSIONS
           value: "png,jpg,jpeg,gif,pdf,txt,md,svg,csv,json"
         - name: COGNITO_USER_POOL_ID
-          value: [REDACTED]
+          value: "us-east-1_HpRZ4Dq8E"
         - name: COGNITO_APP_CLIENT_ID
           value: 143b3cop6ghpdtrhd9q33gods
         - name: COGNITO_REGION
