@@ -57,6 +57,11 @@ spec:
             secretKeyRef:
               name: llm-api-creds
               key: LLM_API_KEY
+        - name: DASHSCOPE_API_KEY
+          valueFrom:
+            secretKeyRef:
+              name: llm-api-creds
+              key: DASHSCOPE_API_KEY
         livenessProbe:
           httpGet:
             path: /health
