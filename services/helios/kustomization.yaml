@@ -5,6 +5,7 @@ resources:
   - deployment.yaml
   - service.yaml
   - ingress.yaml
+  - middleware.yaml
 
 # The admin dashboard is built and published by vimalmenon/web
 # (.github/workflows/admin-image.yml) as ghcr.io/vimalmenon/web-admin:<commit sha>.
