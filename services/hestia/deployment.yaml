@@ -16,6 +16,20 @@ spec:
         app: hestia
     spec:
       serviceAccountName: hestia
+      initContainers:
+      - name: clone-repos
+        image: alpine/git:latest
+        command:
+        - /bin/sh
+        - -c
+        args:
+        - |
+          set -e
+          git clone --depth 1 https://github.com/vimalmenon/micro-army /repos/micro-army
+          git clone --depth 1 https://github.com/vimalmenon/web /repos/web
+        volumeMounts:
+        - name: repos
+          mountPath: /repos
       containers:
       - name: hestia
         image: ghcr.io/vimalmenon/micro-army/hestia:c95bacd
@@ -24,6 +38,8 @@ spec:
         - containerPort: 8000
           protocol: TCP
         env:
+        - name: CODE_ANALYSIS_REPO_ROOT
+          value: /repos
         - name: DYNAMO_SVC_URL
           value: http://clio.microservices.svc.cluster.local:8000
         - name: PYTHIA_SVC_URL
@@ -62,6 +78,9 @@ spec:
             secretKeyRef:
               name: llm-api-creds
               key: DASHSCOPE_API_KEY
+        volumeMounts:
+        - name: repos
+          mountPath: /repos
         livenessProbe:
           httpGet:
             path: /health
@@ -81,3 +100,6 @@ spec:
           limits:
             cpu: 300m
             memory: 256Mi
+      volumes:
+      - name: repos
+        emptyDir: {}
