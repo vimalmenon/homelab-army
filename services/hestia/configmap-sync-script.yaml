@@ -22,6 +22,8 @@ data:
     import asyncio
     import html
     import os
+    from datetime import datetime, timezone
+    from zoneinfo import ZoneInfo
 
     import httpx
 
@@ -32,8 +34,22 @@ data:
     ).rstrip("/")
 
 
+    def _hkt(iso_ts: str) -> str:
+        """Format a UTC ISO timestamp as 'YYYY-MM-DD HH:MM HKT' (Asia/Hong_Kong)."""
+        raw = (iso_ts or "").strip()
+        if not raw:
+            return ""
+        try:
+            parsed = datetime.fromisoformat(raw.replace("Z", "+00:00"))
+            if parsed.tzinfo is None:
+                parsed = parsed.replace(tzinfo=timezone.utc)
+            return parsed.astimezone(ZoneInfo("Asia/Hong_Kong")).strftime("%Y-%m-%d %H:%M HKT")
+        except (ValueError, TypeError):
+            return raw[:16].replace("T", " ")
+
+
     def _fmt(result: dict) -> str:
-        synced = (result.get("synced_at") or "")[:16].replace("T", " ")
+        synced = _hkt(result.get("synced_at") or "")
         focus = (result.get("focus") or "").strip()
         if len(focus) > 200:
             focus = focus[:200].rstrip() + "…"
