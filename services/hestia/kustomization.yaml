@@ -9,7 +9,9 @@ resources:
   - rbac.yaml
   - configmap-sync-script.yaml
   - cronjob-sync.yaml
+  - configmap-cleanup-script.yaml
+  - cronjob-cleanup.yaml
 
 images:
   - name: ghcr.io/vimalmenon/micro-army/hestia
-    newTag: "ca10cd1"
+    newTag: "84fe5ed"

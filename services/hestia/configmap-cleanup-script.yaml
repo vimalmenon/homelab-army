@@ -1,0 +1,135 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: hestia-cleanup-script
+  namespace: microservices
+  labels:
+    app: hestia-cleanup
+data:
+  backlog_cleanup_report.py: |
+    #!/usr/bin/env python3
+    """COM-829: backlog hygiene report, run as a k8s CronJob in the hestia image.
+
+    Detects duplicate stories, reprioritizes focus-aligned stories, and (only when
+    CLEANUP_DRY_RUN=false) prunes duplicate copies — then posts a summary to
+    Telegram via the in-cluster hermes service.
+
+    SAFETY: dry-run by default. Only acts when CLEANUP_DRY_RUN is explicitly
+    'false'/'0'/'no'. Deletions are capped by CLEANUP_MAX_DELETE.
+
+    Env: CLEANUP_DRY_RUN (default true), CLEANUP_MAX_DELETE (default 5),
+    CLEANUP_MIN_SCORE (default 0.75).
+    """
+
+    import asyncio
+    import html
+    import os
+
+    import httpx
+
+    import backlog_cleanup
+
+    _HERMES_URL = os.getenv(
+        "HERMES_SVC_URL", "http://hermes.microservices.svc.cluster.local:8000"
+    ).rstrip("/")
+
+
+    def _env_bool(name: str, default: bool) -> bool:
+        raw = os.getenv(name)
+        if raw is None:
+            return default
+        return raw.strip().lower() not in {"false", "0", "no", "off"}
+
+
+    def _env_int(name: str, default: int) -> int:
+        raw = os.getenv(name)
+        try:
+            return int(raw) if raw is not None else default
+        except (TypeError, ValueError):
+            return default
+
+
+    def _env_float(name: str, default: float) -> float:
+        raw = os.getenv(name)
+        try:
+            return float(raw) if raw is not None else default
+        except (TypeError, ValueError):
+            return default
+
+
+    def _fmt(result: dict) -> str:
+        dry = result.get("dry_run", True)
+        header = "🔎 <b>Backlog cleanup (DRY RUN)</b>" if dry else "🧹 <b>Backlog cleanup</b>"
+        lines = [
+            header,
+            f"Scanned {result.get('scanned', 0)} leaf stories · "
+            f"{result.get('duplicate_groups', 0)} duplicate group(s) found",
+        ]
+        dupes = result.get("duplicates", [])
+        if dupes:
+            lines.append(
+                f"Deletions: planned {result.get('deletions_planned', 0)}, "
+                f"applied {result.get('deletions_applied', 0)}"
+            )
+            for grp in dupes[:8]:
+                drop = ", ".join(grp.get("drop", []))
+                lines.append(
+                    f"  · keep {html.escape(str(grp.get('keep')))} "
+                    f"(score {grp.get('score')}) → drop {html.escape(drop)}"
+                )
+            if len(dupes) > 8:
+                lines.append(f"  … and {len(dupes) - 8} more group(s)")
+        else:
+            lines.append("No duplicate stories found.")
+
+        repri = result.get("reprioritize", [])
+        if repri:
+            lines.append(
+                f"Reprioritized: planned {len(repri)}, "
+                f"applied {result.get('reprioritized_applied', 0)}"
+            )
+            for change in repri[:8]:
+                lines.append(
+                    f"  · {html.escape(str(change.get('identifier')))} "
+                    f"P{change.get('old')}→P{change.get('new')} (matches focus)"
+                )
+            if len(repri) > 8:
+                lines.append(f"  … and {len(repri) - 8} more")
+        else:
+            lines.append("No focus-aligned reprioritizations.")
+
+        if result.get("aborted"):
+            lines.append(f"⚠️ ABORTED: {html.escape(str(result.get('reason', '')))}")
+
+        focus = (result.get("focus_used") or "").strip()
+        if focus:
+            lines.append(f"<i>focus: {html.escape(focus[:160])}</i>")
+        return "\n".join(lines)
+
+
+    async def _send(text: str) -> None:
+        url = f"{_HERMES_URL}/send-html"
+        try:
+            async with httpx.AsyncClient(timeout=15.0) as client:
+                resp = await client.post(url, json={"text": text})
+            print(f"hermes send status: {resp.status_code}")
+        except Exception as exc:  # best-effort delivery
+            print(f"hermes send failed: {exc}")
+
+
+    async def main() -> None:
+        dry_run = _env_bool("CLEANUP_DRY_RUN", True)
+        max_delete = _env_int("CLEANUP_MAX_DELETE", 5)
+        min_score = _env_float("CLEANUP_MIN_SCORE", 0.75)
+        try:
+            result = await backlog_cleanup.run_cleanup(
+                dry_run=dry_run, min_score=min_score, max_delete=max_delete
+            )
+        except Exception as exc:  # noqa: BLE001 — report, never crash silently
+            await _send(f"⚠️ Backlog cleanup failed: {html.escape(str(exc))}")
+            return
+        await _send(_fmt(result))
+
+
+    if __name__ == "__main__":
+        asyncio.run(main())
