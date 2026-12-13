@@ -36,10 +36,12 @@ spec:
                   cd /app
                   PYTHONPATH=/app:/app/src:/app/shared python3 /scripts/backlog_cleanup_report.py
               env:
-                # SAFETY: dry-run by default. Change to "false" to ENABLE actual
-                # duplicate deletion + reprioritization.
+                # LIVE mode (owner-approved 2026-12-13): actual duplicate deletion
+                # + focus reprioritization. Still capped (MAX_DELETE=5) and
+                # high-confidence only (MIN_SCORE=0.75); never touches In-Progress/
+                # Done/Blocked/epics.
                 - name: CLEANUP_DRY_RUN
-                  value: "true"
+                  value: "false"
                 - name: CLEANUP_MAX_DELETE
                   value: "5"
                 - name: CLEANUP_MIN_SCORE
