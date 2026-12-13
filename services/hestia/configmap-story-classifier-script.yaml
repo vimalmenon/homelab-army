@@ -40,7 +40,8 @@ data:
             "",
             f"<b>Classified:</b> {result.get('classified', 0)}",
             f"<b>Unclassified:</b> {result.get('unclassified', 0)}",
-            f"<b>Skipped (epics/done):</b> {result.get('skipped_done', 0)}",
+            f"<b>Skipped (already mapped):</b> {result.get('skipped_mapped', 0)}",
+            f"<b>Batch full:</b> {'yes' if result.get('batch_full') else 'no'}",
             "",
             "<b>By feature:</b>",
         ]
