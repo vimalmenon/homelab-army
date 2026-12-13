@@ -34,7 +34,7 @@ spec:
                 - |
                   set -e
                   cd /app
-                  python3 /scripts/sync_oracle_po_report.py
+                  PYTHONPATH=/app:/app/src:/app/shared python3 /scripts/sync_oracle_po_report.py
               env:
                 - name: DYNAMO_SVC_URL
                   value: http://clio.microservices.svc.cluster.local:8000
