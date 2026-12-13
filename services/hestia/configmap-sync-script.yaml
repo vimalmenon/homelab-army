@@ -1,0 +1,80 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: hestia-sync-script
+  namespace: microservices
+  labels:
+    app: hestia-sync
+data:
+  sync_oracle_po_report.py: |
+    #!/usr/bin/env python3
+    """COM-825: hourly Oracle<->PO sync, run as a k8s CronJob in the hestia image.
+
+    Runs oracle.sync_oracle_po() (refresh Oracle knowledge from the PO backlog +
+    recompute focus + read live scope) and posts a compact status to Telegram
+    via the in-cluster hermes service. Self-contained — no host kubectl exec.
+
+    PYTHONPATH (/app/src:/app/shared) is baked into the hestia image, so `import
+    oracle` resolves. Env (LINEAR_API_KEY, DYNAMO_SVC_URL, PYTHIA_SVC_URL,
+    DEEPSEEK_API_KEY) is injected by the CronJob, mirroring the Deployment.
+    """
+
+    import asyncio
+    import html
+    import os
+
+    import httpx
+
+    import oracle
+
+    _HERMES_URL = os.getenv(
+        "HERMES_SVC_URL", "http://hermes.microservices.svc.cluster.local:8000"
+    ).rstrip("/")
+
+
+    def _fmt(result: dict) -> str:
+        synced = (result.get("synced_at") or "")[:16].replace("T", " ")
+        focus = (result.get("focus") or "").strip()
+        if len(focus) > 200:
+            focus = focus[:200].rstrip() + "…"
+        scope = (result.get("scope_text") or "").strip()
+        if len(scope) > 160:
+            scope = scope[:160].rstrip() + "…"
+        if result.get("digest_updated"):
+            summary = (result.get("digest_summary") or "").strip()
+            if len(summary) > 160:
+                summary = summary[:160].rstrip() + "…"
+            knowledge = f"<b>Knowledge updated:</b> {html.escape(summary)}"
+        else:
+            knowledge = "<b>Knowledge:</b> no change since last sync"
+        lines = [
+            f"🔄 <b>Oracle↔PO sync</b> — {html.escape(synced)}",
+            "",
+            f"<b>Focus:</b> {html.escape(focus)}",
+            knowledge,
+            f"<b>Scope:</b> {html.escape(scope)}",
+        ]
+        return "\n".join(lines)
+
+
+    async def _send(text: str) -> None:
+        url = f"{_HERMES_URL}/send-html"
+        try:
+            async with httpx.AsyncClient(timeout=15.0) as client:
+                resp = await client.post(url, json={"text": text})
+            print(f"hermes send status: {resp.status_code}")
+        except Exception as exc:  # best-effort delivery
+            print(f"hermes send failed: {exc}")
+
+
+    async def main() -> None:
+        try:
+            result = await oracle.sync_oracle_po()
+        except Exception as exc:  # noqa: BLE001 — report, never crash silently
+            await _send(f"⚠️ Oracle↔PO sync failed: {html.escape(str(exc))}")
+            return
+        await _send(_fmt(result))
+
+
+    if __name__ == "__main__":
+        asyncio.run(main())
