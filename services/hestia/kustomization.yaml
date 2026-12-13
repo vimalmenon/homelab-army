@@ -11,7 +11,9 @@ resources:
   - cronjob-sync.yaml
   - configmap-cleanup-script.yaml
   - cronjob-cleanup.yaml
+  - configmap-story-classifier-script.yaml
+  - cronjob-story-classifier.yaml
 
 images:
   - name: ghcr.io/vimalmenon/micro-army/hestia
-    newTag: "76cba20"
+    newTag: "b57c49a"

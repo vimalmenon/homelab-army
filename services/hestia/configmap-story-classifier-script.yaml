@@ -1,0 +1,81 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: hestia-story-classifier-script
+  namespace: microservices
+  labels:
+    app: hestia-story-classifier
+data:
+  classify_story_features.py: |
+    #!/usr/bin/env python3
+    """COM-835: 12h story feature classifier, run as a k8s CronJob in the hestia image.
+
+    Runs feature_classifier.classify_backlog() (LLM-classify each active leaf
+    story into a canonical feature and upsert story->feature into Clio), then
+    posts a per-feature report to Telegram via the in-cluster hermes service.
+    Self-contained — no host kubectl exec. DRY_RUN=1 skips persistence.
+    """
+
+    import asyncio
+    import html
+    import os
+
+    import httpx
+
+    import feature_classifier
+
+    _HERMES_URL = os.getenv(
+        "HERMES_SVC_URL", "http://hermes.microservices.svc.cluster.local:8000"
+    ).rstrip("/")
+    DRY_RUN = os.getenv("DRY_RUN", "0") in ("1", "true", "True", "yes")
+
+
+    def _fmt(result: dict) -> str:
+        title = "🏷️ <b>Story feature classification</b>"
+        if DRY_RUN:
+            title += " (DRY RUN)"
+        by_feature = result.get("by_feature") or {}
+        lines = [
+            title,
+            "",
+            f"<b>Classified:</b> {result.get('classified', 0)}",
+            f"<b>Unclassified:</b> {result.get('unclassified', 0)}",
+            f"<b>Skipped (epics/done):</b> {result.get('skipped_done', 0)}",
+            "",
+            "<b>By feature:</b>",
+        ]
+        if by_feature:
+            lines.extend(
+                f"• {html.escape(str(feature))}: {count}"
+                for feature, count in sorted(
+                    by_feature.items(), key=lambda item: item[1], reverse=True
+                )
+            )
+        else:
+            lines.append("  —")
+        return "\n".join(lines)
+
+
+    async def _send(text: str) -> None:
+        url = f"{_HERMES_URL}/send-html"
+        try:
+            async with httpx.AsyncClient(timeout=15.0) as client:
+                resp = await client.post(url, json={"text": text})
+            print(f"hermes send status: {resp.status_code}")
+        except Exception as exc:
+            print(f"hermes send failed: {exc}")
+
+
+    async def main() -> None:
+        try:
+            result = await feature_classifier.classify_backlog(dry_run=DRY_RUN)
+        except Exception as exc:
+            await _send(
+                f"⚠️ Story feature classification failed: {html.escape(str(exc))}"
+            )
+            return
+        await _send(_fmt(result))
+
+
+    if __name__ == "__main__":
+        asyncio.run(main())
