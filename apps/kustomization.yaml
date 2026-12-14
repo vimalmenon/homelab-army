@@ -17,6 +17,7 @@ resources:
   - helios.yaml
   - hermes.yaml
   - hestia.yaml
+  - horae.yaml
   - homelab-backup.yaml
   - iris.yaml
   - k3s-server-backup.yaml
