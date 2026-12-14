@@ -25,6 +25,17 @@ spec:
         env:
         - name: CLIO_SVC_URL
           value: http://clio.microservices.svc.cluster.local:8000
+        - name: HERMES_SVC_URL
+          value: http://hermes.microservices.svc.cluster.local:8000
+        - name: IRIS_SVC_URL
+          value: http://iris.microservices.svc.cluster.local:8000
+        - name: HESTIA_SVC_URL
+          value: http://hestia.microservices.svc.cluster.local:8000
+        - name: HESTIA_API_KEY
+          valueFrom:
+            secretKeyRef:
+              name: hestia-secrets
+              key: api_key
         - name: HORAE_API_KEY
           valueFrom:
             secretKeyRef:
