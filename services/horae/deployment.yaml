@@ -1,0 +1,51 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: horae
+  namespace: microservices
+  labels:
+    app: horae
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: horae
+  template:
+    metadata:
+      labels:
+        app: horae
+    spec:
+      containers:
+      - name: horae
+        image: ghcr.io/vimalmenon/micro-army/horae
+        imagePullPolicy: Always
+        ports:
+        - containerPort: 8000
+          protocol: TCP
+        env:
+        - name: CLIO_SVC_URL
+          value: http://clio.microservices.svc.cluster.local:8000
+        - name: HORAE_API_KEY
+          valueFrom:
+            secretKeyRef:
+              name: horae-secrets
+              key: api_key
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 8000
+          initialDelaySeconds: 10
+          periodSeconds: 15
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: 8000
+          initialDelaySeconds: 5
+          periodSeconds: 10
+        resources:
+          requests:
+            cpu: 100m
+            memory: 256Mi
+          limits:
+            cpu: 500m
+            memory: 512Mi
