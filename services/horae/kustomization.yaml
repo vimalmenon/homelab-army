@@ -8,4 +8,4 @@ resources:
 
 images:
   - name: ghcr.io/vimalmenon/micro-army/horae
-    newTag: "25a3b12"
+    newTag: "e2f07ed"
