@@ -9,4 +9,4 @@ resources:
 
 images:
   - name: ghcr.io/vimalmenon/micro-army/hermes
-    newTag: c20c2c2
+    newTag: "c905568"
