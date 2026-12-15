@@ -299,3 +299,33 @@ groups:
         noDataState: Alerting
         title: ⏰ Backup Missed — No recent backup
         uid: backup-missed
+  - folder: Cluster Alerts
+    interval: 30s
+    name: dependency-probe-health
+    orgId: 1
+    rules:
+      - annotations:
+          description: >-
+            Hestia's synthetic health probe reports dependency
+            '{{ $labels.dependency }}' as unreachable (health_probe_up == 0).
+            Aggregate health status has degraded; check the dependency service.
+          summary: "⚠️ Dependency '{{ $labels.dependency }}' unreachable — synthetic health probe down"
+        condition: A
+        data:
+          - datasourceUid: prometheus
+            model:
+              expr: health_probe_up == 0
+              interval: 30s
+              refId: A
+            refId: A
+            relativeTimeRange:
+              from: 300
+              to: 0
+        execErrState: Alerting
+        for: 0s
+        labels:
+          severity: warning
+          team: homelab
+        noDataState: OK
+        title: Dependency probe down
+        uid: dependency-probe-down
