@@ -31,6 +31,7 @@ resources:
   - paperless.yaml
   - pihole.yaml
   - pythia.yaml
+  - rag-orchestrator.yaml
   - secrets.yaml
   - semaphore.yaml
   - slides.yaml

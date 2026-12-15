@@ -1,0 +1,62 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: rag-orchestrator
+  namespace: microservices
+  labels:
+    app: rag-orchestrator
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: rag-orchestrator
+  template:
+    metadata:
+      labels:
+        app: rag-orchestrator
+    spec:
+      containers:
+      - name: rag-orchestrator
+        image: ghcr.io/vimalmenon/micro-army/rag-orchestrator:latest
+        imagePullPolicy: Always
+        ports:
+        - containerPort: 8000
+          protocol: TCP
+        env:
+        - name: ATHENA_SVC_URL
+          value: http://athena.microservices.svc.cluster.local:8000
+        - name: PYTHIA_SVC_URL
+          value: http://pythia.microservices.svc.cluster.local:8000
+        - name: CLIO_SVC_URL
+          value: http://clio.microservices.svc.cluster.local:8000
+        - name: LOKI_SVC_URL
+          value: http://loki.loki.svc.cluster.local:3100
+        - name: HISTORY_MAX_TURNS
+          value: "8"
+        - name: HISTORY_MAX_CHARS
+          value: "8000"
+        - name: HISTORY_MAX_CHARS_PER_TURN
+          value: "2000"
+        - name: LOG_LIMIT
+          value: "50"
+        - name: MAX_ARTICLES
+          value: "3"
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 8000
+          initialDelaySeconds: 5
+          periodSeconds: 15
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: 8000
+          initialDelaySeconds: 3
+          periodSeconds: 10
+        resources:
+          requests:
+            cpu: 100m
+            memory: 128Mi
+          limits:
+            cpu: 300m
+            memory: 256Mi
