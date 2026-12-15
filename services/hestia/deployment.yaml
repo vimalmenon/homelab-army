@@ -78,6 +78,11 @@ spec:
             secretKeyRef:
               name: llm-api-creds
               key: DASHSCOPE_API_KEY
+        - name: HORAE_API_KEY
+          valueFrom:
+            secretKeyRef:
+              name: horae-secrets
+              key: api_key
         volumeMounts:
         - name: repos
           mountPath: /repos
