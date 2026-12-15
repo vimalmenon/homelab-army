@@ -32,7 +32,7 @@ spec:
                 - -c
                 - |
                   set -e
-                  curl -sf -X POST \
+                  curl -sf --retry 5 --retry-delay 3 --retry-connrefused -X POST \
                     -H "X-API-Key: ${HESTIA_API_KEY}" \
                     http://hestia.microservices.svc.cluster.local:8000/api/v1/internal/ux-story-generator
               env:

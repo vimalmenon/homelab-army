@@ -32,7 +32,7 @@ spec:
                 - -c
                 - |
                   set -e
-                  curl -sf -X POST \
+                  curl -sf --retry 5 --retry-delay 3 --retry-connrefused -X POST \
                     -H "X-API-Key: ${HORAE_API_KEY}" \
                     http://horae.microservices.svc.cluster.local:8000/api/v1/dispatch/scope-drift
               env:
