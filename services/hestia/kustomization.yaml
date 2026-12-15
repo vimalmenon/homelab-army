@@ -13,6 +13,7 @@ resources:
   - cronjob-story-classifier.yaml
   - cronjob-scope-drift.yaml
   - cronjob-ux-story-generator.yaml
+  - cronjob-oracle-parameter-review.yaml
 
 images:
   - name: ghcr.io/vimalmenon/micro-army/hestia
