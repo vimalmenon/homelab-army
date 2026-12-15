@@ -7,13 +7,10 @@ resources:
   - servicemonitor.yaml
   - ingress.yaml
   - rbac.yaml
-  - configmap-sync-script.yaml
   - cronjob-sync.yaml
-  - configmap-cleanup-script.yaml
   - cronjob-cleanup.yaml
   - configmap-story-classifier-script.yaml
   - cronjob-story-classifier.yaml
-  - configmap-scope-drift-script.yaml
   - cronjob-scope-drift.yaml
 
 images:
