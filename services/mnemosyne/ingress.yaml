@@ -1,0 +1,20 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: mnemosyne
+  namespace: microservices
+  annotations:
+    traefik.ingress.kubernetes.io/router.entrypoints: web
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: mnemosyne.homelab.local
+      http:
+        paths:
+          - backend:
+              service:
+                name: mnemosyne
+                port:
+                  number: 8000
+            path: /
+            pathType: Prefix
