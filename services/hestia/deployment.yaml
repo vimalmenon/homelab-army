@@ -85,6 +85,15 @@ spec:
             secretKeyRef:
               name: horae-secrets
               key: api_key
+        - name: MNEMOSYNE_SVC_URL
+          value: http://mnemosyne.microservices.svc.cluster.local:8000
+        - name: MNEMOSYNE_API_KEY
+          valueFrom:
+            secretKeyRef:
+              name: mnemosyne-secrets
+              key: api_key
+        - name: ISSUE_STORE
+          value: linear
         volumeMounts:
         - name: repos
           mountPath: /repos
