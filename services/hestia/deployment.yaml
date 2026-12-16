@@ -22,11 +22,11 @@ spec:
         command:
         - /bin/sh
         - -c
+        # DynamoDB is the source of truth for wiki + analyses; emptyDir clone cache is ephemeral/rebuildable (no PVC).
         args:
         - |
-          set -e
-          git clone --depth 1 https://github.com/vimalmenon/micro-army /repos/micro-army
-          git clone --depth 1 https://github.com/vimalmenon/web /repos/web
+          [ -d /repos/micro-army ] || git clone --depth 1 https://github.com/vimalmenon/micro-army /repos/micro-army || true
+          [ -d /repos/web ] || git clone --depth 1 https://github.com/vimalmenon/web /repos/web || true
         volumeMounts:
         - name: repos
           mountPath: /repos
@@ -38,7 +38,7 @@ spec:
         - containerPort: 8000
           protocol: TCP
         env:
-        - name: CODE_ANALYSIS_REPO_ROOT
+        - name: CODE_ANALYSIS_CACHE_DIR
           value: /repos
         - name: DYNAMO_SVC_URL
           value: http://clio.microservices.svc.cluster.local:8000
