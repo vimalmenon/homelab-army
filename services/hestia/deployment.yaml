@@ -93,7 +93,7 @@ spec:
               name: mnemosyne-secrets
               key: api_key
         - name: ISSUE_STORE
-          value: linear
+          value: mnemosyne
         volumeMounts:
         - name: repos
           mountPath: /repos
