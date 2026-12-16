@@ -7,6 +7,8 @@ resources:
   - servicemonitor.yaml
   - pvc.yaml
   - ingress.yaml
+  - cronjob-backup.yaml
+  - cronjob-restore-check.yaml
 
 images:
   - name: ghcr.io/vimalmenon/micro-army/mnemosyne
