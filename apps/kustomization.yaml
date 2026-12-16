@@ -23,6 +23,7 @@ resources:
   - k3s-server-backup.yaml
   - linkwarden.yaml
   - metallb.yaml
+  - mnemosyne.yaml
   - n8n.yaml
   - netalertx.yaml
   - network-policies.yaml

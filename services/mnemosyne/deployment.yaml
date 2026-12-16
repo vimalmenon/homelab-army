@@ -1,0 +1,72 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mnemosyne
+  namespace: microservices
+  labels:
+    app: mnemosyne
+spec:
+  replicas: 1
+  # Recreate is required for the single-writer SQLite database.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: mnemosyne
+  template:
+    metadata:
+      labels:
+        app: mnemosyne
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+      containers:
+      - name: mnemosyne
+        image: ghcr.io/vimalmenon/micro-army/mnemosyne
+        imagePullPolicy: Always
+        ports:
+        - containerPort: 8000
+          name: http
+          protocol: TCP
+        env:
+        - name: MNEMOSYNE_DB_PATH
+          value: /data/mnemosyne.db
+        - name: SERVICE_PORT
+          value: '8000'
+        volumeMounts:
+        - name: data
+          mountPath: /data
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 8000
+          initialDelaySeconds: 5
+          periodSeconds: 15
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: 8000
+          initialDelaySeconds: 3
+          periodSeconds: 10
+        # Schema init is fast; this provides headroom during startup.
+        startupProbe:
+          httpGet:
+            path: /health
+            port: 8000
+          initialDelaySeconds: 3
+          periodSeconds: 5
+          failureThreshold: 12
+        resources:
+          requests:
+            cpu: 100m
+            memory: 128Mi
+          limits:
+            cpu: 300m
+            memory: 256Mi
+      volumes:
+      - name: data
+        persistentVolumeClaim:
+          claimName: mnemosyne-data
