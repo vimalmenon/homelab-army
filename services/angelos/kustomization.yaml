@@ -10,4 +10,4 @@ resources:
 
 images:
   - name: ghcr.io/vimalmenon/micro-army/angelos
-    newTag: "47d4111"
+    newTag: "4ec1d1a"
