@@ -6,7 +6,8 @@ metadata:
   labels:
     app: hestia-suggest-next-refresh
 spec:
-  # Hourly suggest-next (top 20) + in-progress snapshot refresh (COM-973; COM-1747).
+  # Hourly suggest-next (top 20) + in-progress snapshot refresh (COM-973).
+  # 20-item timeout and memory sizing: COM-1747, verified in COM-1776.
   schedule: "15 * * * *"
   timeZone: "Asia/Hong_Kong"
   concurrencyPolicy: Forbid
@@ -16,7 +17,8 @@ spec:
   jobTemplate:
     spec:
       backoffLimit: 1
-      # Bound the 20-item refresh plus LLM latency; curl's 840s per-attempt timeout is shorter.
+      # Bounds the 20-item refresh, including top-5 Apollo analysis and Pythia LLM latency.
+      # The 900s Job deadline is the hard stop above curl's 840s per-attempt timeout.
       activeDeadlineSeconds: 900
       ttlSecondsAfterFinished: 600
       template:
@@ -49,5 +51,6 @@ spec:
                   memory: 32Mi
                 limits:
                   cpu: 100m
-                  # Headroom for the 20-item snapshot JSON payload.
+                  # Headroom for curl and the 20-item snapshot JSON response (<1 MiB).
+                  # The 128Mi limit and 32Mi request were verified sufficient in COM-1776.
                   memory: 128Mi
