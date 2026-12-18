@@ -8,4 +8,4 @@ resources:
 
 images:
   - name: ghcr.io/vimalmenon/micro-army/pythia
-    newTag: "bcd2982"
+    newTag: "3497749"
