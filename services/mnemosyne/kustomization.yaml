@@ -12,4 +12,4 @@ resources:
 
 images:
   - name: ghcr.io/vimalmenon/micro-army/mnemosyne
-    newTag: "eaa7002"
+    newTag: "e18ec57"
