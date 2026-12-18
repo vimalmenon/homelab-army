@@ -6,7 +6,7 @@ metadata:
   labels:
     app: hestia-suggest-next-refresh
 spec:
-  # Hourly suggest-next + in-progress snapshot refresh (COM-973).
+  # Hourly suggest-next (top 20) + in-progress snapshot refresh (COM-973; COM-1747).
   schedule: "15 * * * *"
   timeZone: "Asia/Hong_Kong"
   concurrencyPolicy: Forbid
@@ -16,6 +16,8 @@ spec:
   jobTemplate:
     spec:
       backoffLimit: 1
+      # Bound the 20-item refresh plus LLM latency; curl's 840s per-attempt timeout is shorter.
+      activeDeadlineSeconds: 900
       ttlSecondsAfterFinished: 600
       template:
         metadata:
@@ -32,7 +34,7 @@ spec:
                 - -c
                 - |
                   set -e
-                  curl -sf --retry 5 --retry-delay 3 --retry-connrefused -X POST \
+                  curl -sf --max-time 840 --retry 5 --retry-delay 3 --retry-connrefused -X POST \
                     -H "X-API-Key: ${HESTIA_API_KEY}" \
                     http://hestia.microservices.svc.cluster.local:8000/api/v1/internal/suggest-next-refresh
               env:
@@ -44,7 +46,8 @@ spec:
               resources:
                 requests:
                   cpu: 10m
-                  memory: 16Mi
+                  memory: 32Mi
                 limits:
                   cpu: 100m
-                  memory: 64Mi
+                  # Headroom for the 20-item snapshot JSON payload.
+                  memory: 128Mi
