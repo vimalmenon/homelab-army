@@ -8,4 +8,4 @@ resources:
 
 images:
   - name: ghcr.io/vimalmenon/micro-army/clio
-    newTag: "c025b81"
+    newTag: "1f7df17"
