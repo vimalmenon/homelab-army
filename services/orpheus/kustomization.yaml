@@ -9,4 +9,4 @@ resources:
 
 images:
   - name: ghcr.io/vimalmenon/micro-army/orpheus
-    newTag: 3cbf2ab
+    newTag: 10e987d
