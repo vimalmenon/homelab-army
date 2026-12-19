@@ -1,0 +1,50 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: health-alert-check
+  namespace: microservices
+  labels:
+    app: hestia-health-alert-check
+spec:
+  # Hestia self-health alert push check (COM-2185); previously Hermes-host */15 script.
+  schedule: "*/15 * * * *"
+  timeZone: "Asia/Hong_Kong"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 2
+  startingDeadlineSeconds: 300
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      ttlSecondsAfterFinished: 600
+      template:
+        metadata:
+          labels:
+            app: hestia-health-alert-check
+        spec:
+          restartPolicy: Never
+          containers:
+            - name: dispatch
+              image: curlimages/curl:8.9.1
+              imagePullPolicy: IfNotPresent
+              command:
+                - /bin/sh
+                - -c
+                - |
+                  set -e
+                  curl -sf --max-time 120 --retry 3 --retry-delay 3 --retry-connrefused -X POST \
+                    -H "X-API-Key: ${HESTIA_API_KEY}" \
+                    http://hestia.microservices.svc.cluster.local:8000/api/v1/self-health/check
+              env:
+                - name: HESTIA_API_KEY
+                  valueFrom:
+                    secretKeyRef:
+                      name: hestia-secrets
+                      key: api_key
+              resources:
+                requests:
+                  cpu: 10m
+                  memory: 16Mi
+                limits:
+                  cpu: 100m
+                  memory: 64Mi
