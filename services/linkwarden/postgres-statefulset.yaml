@@ -44,6 +44,8 @@ spec:
             - linkwarden
           initialDelaySeconds: 30
           periodSeconds: 10
+          timeoutSeconds: 10
+          failureThreshold: 4
         readinessProbe:
           exec:
             command:
@@ -52,6 +54,7 @@ spec:
             - linkwarden
           initialDelaySeconds: 5
           periodSeconds: 5
+          timeoutSeconds: 10
         resources:
           requests:
             cpu: 100m
