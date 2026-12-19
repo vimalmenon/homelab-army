@@ -17,6 +17,12 @@ resources:
   - cronjob-oracle-parameter-review.yaml
   - cronjob-grooming.yaml
   - cronjob-retro-daily.yaml
+  - cronjob-daily-digest.yaml
+  - cronjob-health-alert-check.yaml
+  - cronjob-story-finisher.yaml
+  - cronjob-ai-po-digest.yaml
+  - cronjob-weight-check-reminder.yaml
+  - cronjob-weekly-backup-check.yaml
 
 images:
   - name: ghcr.io/vimalmenon/micro-army/hestia
