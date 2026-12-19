@@ -51,16 +51,18 @@ spec:
           mountPath: /data
         livenessProbe:
           httpGet:
-            path: /health
+            path: /livez
             port: 8000
           initialDelaySeconds: 5
           periodSeconds: 15
+          timeoutSeconds: 3
         readinessProbe:
           httpGet:
             path: /health
             port: 8000
           initialDelaySeconds: 3
           periodSeconds: 10
+          timeoutSeconds: 5
         # Schema init is fast; this provides headroom during startup.
         startupProbe:
           httpGet:
@@ -69,6 +71,7 @@ spec:
           initialDelaySeconds: 3
           periodSeconds: 5
           failureThreshold: 12
+          timeoutSeconds: 5
         resources:
           requests:
             cpu: 100m
