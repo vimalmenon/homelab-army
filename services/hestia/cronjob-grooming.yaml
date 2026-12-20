@@ -32,7 +32,11 @@ spec:
                 - -c
                 - |
                   set -e
-                  curl -sf --max-time 120 --retry 3 --retry-delay 3 --retry-connrefused -X POST \
+                  # A full pass walks the whole board: ~4.3k stories, per-story state
+                  # writes and up to 10 LLM splits, measured 10-14 min. --max-time 120
+                  # timed out (curl exit 28) while the pass was still working, and the
+                  # retries started additional passes on top of the first one.
+                  curl -sf --max-time 840 --retry 1 --retry-delay 5 --retry-connrefused -X POST \
                     -H "X-API-Key: ${HESTIA_API_KEY}" \
                     http://hestia.microservices.svc.cluster.local:8000/internal/grooming/pass
               env:
