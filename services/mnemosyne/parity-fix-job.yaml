@@ -1,7 +1,7 @@
 apiVersion: batch/v1
 kind: Job
 metadata:
-  name: mnemosyne-parity-fix
+  name: mnemosyne-parity-fix-2
   namespace: microservices
 spec:
   backoffLimit: 0
@@ -10,7 +10,7 @@ spec:
   template:
     metadata:
       labels:
-        app: mnemosyne-parity-fix
+        app: mnemosyne-parity-fix-2
     spec:
       restartPolicy: Never
       securityContext:
@@ -25,12 +25,12 @@ spec:
           command: ["/bin/sh", "-c"]
           args:
             - |
-              python3 - > /tmp/parity-fix-report.txt 2>&1 <<'PY' || true
+              python3 - > /tmp/parity-fix-report-2.txt 2>&1 <<'PY' || true
               import os, sys, boto3
               sys.path.insert(0, "/app/src")
               sys.path.insert(0, "/app/scripts")
               import migrate_to_dynamodb as m
-              from dynamo_store import store
+              import dynamo_store as store
               client = boto3.client("dynamodb", region_name=os.environ["AWS_REGION"])
               source = m.read_sqlite(os.environ.get("DB_PATH", "/data/mnemosyne.db"))
               expected_items = [r["PutRequest"]["Item"] for r in m.build_items(source)[store.STATE_APP]]
@@ -71,9 +71,9 @@ spec:
               python3 - <<'PY'
               import os, boto3
               s3 = boto3.client("s3", region_name=os.environ["AWS_REGION"])
-              s3.upload_file("/tmp/parity-fix-report.txt", "completeautomate-media",
-                             "backups/mnemosyne-migration/parity-fix-report.txt")
-              report = open("/tmp/parity-fix-report.txt").read()
+              s3.upload_file("/tmp/parity-fix-report-2.txt", "completeautomate-media",
+                             "backups/mnemosyne-migration/parity-fix-report-2.txt")
+              report = open("/tmp/parity-fix-report-2.txt").read()
               if "PARITY PASS" in report:
                   s3.put_object(Bucket="completeautomate-media",
                                 Key="backups/mnemosyne-migration/parity-ok-2-1fc4268.txt",
