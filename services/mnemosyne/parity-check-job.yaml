@@ -1,0 +1,82 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: mnemosyne-parity-check
+  namespace: microservices
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 600
+  ttlSecondsAfterFinished: 3600
+  template:
+    metadata:
+      labels:
+        app: mnemosyne-parity-check
+    spec:
+      restartPolicy: Never
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+      containers:
+        - name: check
+          image: ghcr.io/vimalmenon/micro-army/mnemosyne
+          imagePullPolicy: Always
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              python3 - > /tmp/parity-report.txt 2>&1 <<'PY' || true
+              import os, sys, boto3
+              sys.path.insert(0, "/app/src")
+              import migrate_to_dynamodb as m
+              from dynamo import store
+              source = m.read_sqlite(os.environ.get("DB_PATH", "/data/mnemosyne.db"))
+              client = boto3.client("dynamodb", region_name=os.environ["AWS_REGION"])
+              try:
+                  verification = m.verify_target(source, client, spot_check=20)
+                  print("PARITY PASS")
+                  print("counts", verification["counts"])
+                  print("spot_checked", verification["spot_checked"])
+                  print("counters", verification["counters"])
+                  print("seq", verification["seq"])
+              except Exception as exc:
+                  print("PARITY FAIL")
+                  print(type(exc).__name__, str(exc))
+              PY
+              python3 - <<'PY'
+              import os, boto3
+              boto3.client("s3", region_name=os.environ["AWS_REGION"]).upload_file(
+                  "/tmp/parity-report.txt", "completeautomate-media",
+                  "backups/mnemosyne-migration/parity-report.txt")
+              PY
+          env:
+            - name: AWS_REGION
+              value: us-east-1
+            - name: DYNAMO_TABLE
+              value: vimal
+            - name: MNEMOSYNE_STORE_BACKEND
+              value: dynamo
+            - name: AWS_ACCESS_KEY_ID
+              valueFrom:
+                secretKeyRef:
+                  name: aws-dynamo-creds
+                  key: AWS_ACCESS_KEY_ID
+            - name: AWS_SECRET_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: aws-dynamo-creds
+                  key: AWS_SECRET_ACCESS_KEY
+          volumeMounts:
+            - name: data
+              mountPath: /data
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: mnemosyne-data-local
