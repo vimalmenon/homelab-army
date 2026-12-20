@@ -9,4 +9,4 @@ resources:
 
 images:
   - name: ghcr.io/vimalmenon/micro-army/iris
-    newTag: "0180452"
+    newTag: "65783f9"
