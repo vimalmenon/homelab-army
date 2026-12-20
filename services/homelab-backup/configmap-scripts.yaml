@@ -36,10 +36,22 @@ data:
         return result.stdout
 
     def tar_directory(src: Path, dst: Path) -> Path:
-        """Tar+gzip a directory into dst/name.tar.gz."""
+        """Tar+gzip a directory into dst/name.tar.gz.
+
+        Skips SQLite -wal/-shm transient files (they can vanish mid-backup and are
+        not a restorable snapshot anyway) and tolerates any file that disappears
+        between the directory listing and the read.
+        """
         out = dst / f"{src.name}.tar.gz"
         with tarfile.open(out, "w:gz") as tar:
-            tar.add(src, arcname=src.name)
+            tar.add(src, arcname=src.name, recursive=False)
+            for path in sorted(src.rglob("*")):
+                if path.name.endswith(("-wal", "-shm")):
+                    continue
+                try:
+                    tar.add(path, arcname=Path(src.name) / path.relative_to(src), recursive=False)
+                except FileNotFoundError:
+                    log.warning("  ⚠️ Skipping vanished file: %s", path)
         log.info("  → %s (%d bytes)", out.name, out.stat().st_size)
         return out
 
