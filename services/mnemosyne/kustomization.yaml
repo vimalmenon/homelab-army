@@ -3,6 +3,7 @@ kind: Kustomization
 
 resources:
   - deployment.yaml
+  - migration-job.yaml
   - service.yaml
   - servicemonitor.yaml
   - pvc-local.yaml
