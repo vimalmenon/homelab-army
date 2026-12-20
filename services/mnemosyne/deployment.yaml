@@ -6,10 +6,12 @@ metadata:
   labels:
     app: mnemosyne
 spec:
-  replicas: 0
-  # Recreate is required for the single-writer SQLite database.
+  replicas: 2
   strategy:
-    type: Recreate
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
   selector:
     matchLabels:
       app: mnemosyne
@@ -32,8 +34,22 @@ spec:
           name: http
           protocol: TCP
         env:
-        - name: MNEMOSYNE_DB_PATH
-          value: /data/mnemosyne.db
+        - name: MNEMOSYNE_STORE_BACKEND
+          value: dynamo
+        - name: DYNAMO_TABLE
+          value: vimal
+        - name: AWS_REGION
+          value: us-east-1
+        - name: AWS_ACCESS_KEY_ID
+          valueFrom:
+            secretKeyRef:
+              name: aws-dynamo-creds
+              key: AWS_ACCESS_KEY_ID
+        - name: AWS_SECRET_ACCESS_KEY
+          valueFrom:
+            secretKeyRef:
+              name: aws-dynamo-creds
+              key: AWS_SECRET_ACCESS_KEY
         - name: SERVICE_PORT
           value: '8000'
         - name: API_KEY
@@ -46,9 +62,6 @@ spec:
             secretKeyRef:
               name: mnemosyne-secrets
               key: qa_api_key
-        volumeMounts:
-        - name: data
-          mountPath: /data
         livenessProbe:
           httpGet:
             path: /livez
@@ -83,7 +96,3 @@ spec:
           limits:
             cpu: 1000m
             memory: 256Mi
-      volumes:
-      - name: data
-        persistentVolumeClaim:
-          claimName: mnemosyne-data-local

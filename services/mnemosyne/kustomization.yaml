@@ -3,16 +3,11 @@ kind: Kustomization
 
 resources:
   - deployment.yaml
-  - parity-fix-job.yaml
-  - migration-job.yaml
-  - parity-check-job.yaml
   - service.yaml
   - servicemonitor.yaml
+  # Kept for one release as rollback for the old SQLite PVC; not mounted by deployment.
   - pvc-local.yaml
-  - pvc-backups.yaml
   - ingress.yaml
-  - cronjob-backup.yaml
-  - cronjob-restore-check.yaml
 
 images:
   - name: ghcr.io/vimalmenon/micro-army/mnemosyne
