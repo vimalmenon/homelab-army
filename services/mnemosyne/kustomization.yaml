@@ -3,6 +3,7 @@ kind: Kustomization
 
 resources:
   - deployment.yaml
+  - parity-fix-job.yaml
   - migration-job.yaml
   - parity-check-job.yaml
   - service.yaml
