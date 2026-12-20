@@ -1,7 +1,7 @@
 apiVersion: batch/v1
 kind: Job
 metadata:
-  name: mnemosyne-parity-check
+  name: mnemosyne-parity-check-2
   namespace: microservices
 spec:
   backoffLimit: 0
@@ -10,7 +10,7 @@ spec:
   template:
     metadata:
       labels:
-        app: mnemosyne-parity-check
+        app: mnemosyne-parity-check-2
     spec:
       restartPolicy: Never
       securityContext:
@@ -28,8 +28,8 @@ spec:
               python3 - > /tmp/parity-report.txt 2>&1 <<'PY' || true
               import os, sys, boto3
               sys.path.insert(0, "/app/src")
+              sys.path.insert(0, "/app/scripts")
               import migrate_to_dynamodb as m
-              from dynamo import store
               source = m.read_sqlite(os.environ.get("DB_PATH", "/data/mnemosyne.db"))
               client = boto3.client("dynamodb", region_name=os.environ["AWS_REGION"])
               try:
@@ -47,7 +47,7 @@ spec:
               import os, boto3
               boto3.client("s3", region_name=os.environ["AWS_REGION"]).upload_file(
                   "/tmp/parity-report.txt", "completeautomate-media",
-                  "backups/mnemosyne-migration/parity-report.txt")
+                  "backups/mnemosyne-migration/parity-report-2.txt")
               PY
           env:
             - name: AWS_REGION
