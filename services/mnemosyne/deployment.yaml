@@ -59,7 +59,7 @@ spec:
           failureThreshold: 4
         readinessProbe:
           httpGet:
-            path: /health
+            path: /readyz
             port: 8000
           initialDelaySeconds: 3
           periodSeconds: 10
@@ -67,7 +67,7 @@ spec:
         # Schema init is fast; this provides headroom during startup.
         startupProbe:
           httpGet:
-            path: /health
+            path: /readyz
             port: 8000
           initialDelaySeconds: 3
           periodSeconds: 5
