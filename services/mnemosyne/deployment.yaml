@@ -63,7 +63,10 @@ spec:
             port: 8000
           initialDelaySeconds: 3
           periodSeconds: 10
-          timeoutSeconds: 5
+          timeoutSeconds: 10
+          # SQLite on NFS can stall for seconds under a write burst; one slow
+          # answer must not drop the Service's only endpoint.
+          failureThreshold: 6
         # Schema init is fast; this provides headroom during startup.
         startupProbe:
           httpGet:
