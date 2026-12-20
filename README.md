@@ -1,5 +1,5 @@
 ![Status](https://img.shields.io/badge/status-operational-brightgreen)
-![K3s](https://img.shields.io/badge/k3s-v1.32-ff69b4)
+![K3s](https://img.shields.io/badge/k3s-v1.35.5%2Bk3s1-ff69b4)
 ![ARM](https://img.shields.io/badge/arch-ARM64-red)
 
 # 🏠 homelab-army — GitOps for my Raspberry Pi k3s Cluster
@@ -10,42 +10,82 @@ homelab-army is a GitOps-powered Kubernetes cluster running on three Raspberry P
 
 ## 🖥️ Hardware
 
-| Hostname     | Role          | Board          | Storage     | Notes                |
-|--------------|---------------|----------------|-------------|----------------------|
-| `homelab01`  | Control-plane | Pi 4 (4 GB)    | SD card     | Runs the show        |
-| `homelab02`  | Worker        | Pi 4 (4 GB)    | SD card     | Flaky, but loyal     |
-| `homelab03`  | Worker        | Pi 5 (8 GB)    | NVMe SSD    | The muscle           |
-| `hermes`     | Helper host   | Pi 4 (4 GB)    | USB SSD     | Hermes agent + node_exporter |
+| Hostname     | Role          | IP            |
+|--------------|---------------|---------------|
+| `homelab01`  | Control-plane | 192.168.10.104 |
+| `homelab02`  | Worker        | 192.168.10.107 |
+| `homelab03`  | Worker        | 192.168.10.106 |
+| `hermes`     | Helper host (Ansible control node — not in the cluster) | 192.168.10.105 |
+
+k3s version is pinned in `ansible/inventory/group_vars/all.yml` (`k3s_version`). Node roles and addresses are the source of truth in `ansible/inventory/hosts.ini`.
 
 ## 🚀 What's Deployed
 
-| Service                | Application                     | Description                               |
-|------------------------|---------------------------------|-------------------------------------------|
-| 🔐 **Vaultwarden**     | `apps/vaultwarden.yaml`         | Bitwarden-compatible password manager     |
-| 🛡️ **Authelia**       | `apps/authelia.yaml`            | SSO & 2FA authentication                  |
-| 📈 **Grafana Stack**   | `apps/grafana-stack.yaml`       | Prometheus + Grafana monitoring           |
-| 🌍 **MetalLB**         | `apps/metallb.yaml`             | Bare-metal load balancer                  |
-| 💾 **NFS Provisioner** | `apps/nfs-provisioner.yaml`     | Dynamic NFS storage provisioning          |
-| 🚇 **Arachne**         | `apps/arachne.yaml`             | Auto-syncs ingresses → Cloudflare tunnel  |
-| 📊 **Uptime Kuma**     | `apps/uptime-kuma.yaml`         | Uptime monitoring dashboard               |
-| 🌐 **NetAlertX**       | `apps/netalertx.yaml`           | Network device discovery & alerts         |
-| 🤖 **n8n**             | `apps/n8n.yaml`                 | Workflow automation                       |
-| 🛡️ **Pi-hole**        | `apps/pihole.yaml`              | DNS sinkhole & ad-blocker                 |
-| 📽️ **Slides**         | `apps/slides.yaml`              | Presentation server                       |
-| 🏠 ~~Homepage~~        | (retired)                       | Homelab dashboard — not deployed          |
-| 🪣 **Atlas**           | `apps/atlas.yaml`               | S3 file storage microservice              |
-| 📬 **Iris**            | `apps/iris.yaml`                | Email sending microservice                |
-| 🗄️ **Clio**            | `apps/clio.yaml`                | DynamoDB gateway microservice             |
-| 💬 **Angelos**         | `apps/angelos.yaml`             | Contact form submission microservice      |
-| 🏛️ **Hestia**         | `apps/hestia.yaml`              | Admin backend — messages & leads API      |
-| 📝 **Loki**            | `loki` Helm release             | Log aggregation via Helm                  |
-| 📝 **Promtail**        | `loki` Helm release             | Log shipper (cluster-wide DaemonSet) via Helm |
-| 📝 **Loki Datasource** | `services/loki/datasource.yaml` | Grafana Loki data source config           |
-| 🔑 **External Secrets**| `apps/external-secrets.yaml`    | ESO operator deployment                   |
-| 💾 **Backup (PVC + k8s)**   | `apps/homelab-backup.yaml`      | PVC data + k8s manifests → S3 (daily 3am) |
-| 💾 **Backup (k3s server)**  | `apps/k3s-server-backup.yaml`   | DB + TLS + token → S3 (daily 2am)         |
-| 📊 **Dashboards**      | `apps/dashboards.yaml`          | Grafana dashboards as Git-backed ConfigMaps |
-| 📡 **Hermes Monitoring** | `apps/hermes-monitoring.yaml` | Hermes Pi node_exporter scraping          |
+The App-of-Apps at `apps/kustomization.yaml` registers every ArgoCD `Application` below (38 apps). One additional app, **kokoro**, lives in `argocd/kokoro-app.yaml`.
+
+### Microservices (`microservices` namespace — built by [micro-army](https://github.com/vimalmenon/micro-army))
+
+| Service | Application | Description |
+|---|---|---|
+| 🗄️ **Clio** | `apps/clio.yaml` | DynamoDB gateway — structured app/service data |
+| 🪣 **Atlas** | `apps/atlas.yaml` | S3 file storage |
+| 📬 **Iris** | `apps/iris.yaml` | Email delivery |
+| 💬 **Angelos** | `apps/angelos.yaml` | Contact form intake (`messages.completeautomate.com`) |
+| 🏛️ **Hestia** | `apps/hestia.yaml` | Admin API backend (`hestia.completeautomate.com`) |
+| 📨 **Hermes** | `apps/hermes.yaml` | Telegram messaging |
+| 🔮 **Pythia** | `apps/pythia.yaml` | Lead oracle (DeepSeek + DynamoDB) |
+| 🧠 **Sophia** | `apps/sophia.yaml` | Compatibility proxy (RAG moved to rag-orchestrator) |
+| 🕐 **Horae** | `apps/horae.yaml` | Cron-job registry |
+| 🗃️ **Mnemosyne** | `apps/mnemosyne.yaml` | Issue store — COM backlog (SQLite, node-local) |
+| 🦉 **Athena** | `apps/athena.yaml` | Wiki (`wiki.completeautomate.com`) |
+| 🎵 **Orpheus** | `apps/orpheus.yaml` | YouTube service (`youtube.homelab.local`) |
+| 📸 **Argus** | `apps/argus.yaml` | Screenshot library (Atlas + Clio) |
+| 🔍 **rag-orchestrator** | `apps/rag-orchestrator.yaml` | RAG & LLM orchestration |
+| 🖥️ **Helios** | `apps/helios.yaml` | Admin dashboard (image built by [vimalmenon/web](https://github.com/vimalmenon/web)) |
+| 🕸️ **Arachne** | `apps/arachne.yaml` | Syncs ingresses → Cloudflare tunnel (own `arachne` namespace) |
+
+### Platform & infrastructure
+
+| Service | Application | Description |
+|---|---|---|
+| 🛡️ **Authelia** | `apps/authelia.yaml` | SSO & 2FA (single replica — SQLite) |
+| 📈 **Grafana Stack** | `apps/grafana-stack.yaml` | kube-prometheus-stack (Prometheus + Grafana + alerting) |
+| 🌍 **MetalLB** | `apps/metallb.yaml` | Bare-metal load balancer (IP pool in `infrastructure/metallb`) |
+| 💾 **NFS Provisioner** | `apps/nfs-provisioner.yaml` | Dynamic NFS storage |
+| 🔐 **cert-manager** | `apps/cert-manager.yaml` | TLS certs (Helm chart) |
+| 📜 **cluster-issuer** | `apps/cluster-issuer.yaml` | Let's Encrypt prod/staging issuers |
+| 🎟️ **wildcard-cert** | `apps/wildcard-cert.yaml` | `*.completeautomate.com` wildcard cert (kube-system) |
+| 🧱 **network-policies** | `apps/network-policies.yaml` | Per-namespace NetworkPolicies (35 policies / 8 namespaces) |
+| 🔑 **secrets** | `apps/secrets.yaml` | Self-hosted Infisical (Postgres + Redis) |
+
+### Apps & tools
+
+| Service | Application | Description |
+|---|---|---|
+| 🔐 **Vaultwarden** | `apps/vaultwarden.yaml` | Bitwarden-compatible password manager |
+| 📊 **Uptime Kuma** | `apps/uptime-kuma.yaml` | Status dashboard (`status.completeautomate.com`) |
+| 🌐 **NetAlertX** | `apps/netalertx.yaml` | Network device discovery |
+| 🤖 **n8n** | `apps/n8n.yaml` | Workflow automation |
+| 🛡️ **Pi-hole** | `apps/pihole.yaml` | DNS sinkhole (`pihole.homelab.local` — internal only) |
+| 📽️ **Slides** | `apps/slides.yaml` | Presentation server |
+| 📄 **Paperless** | `apps/paperless.yaml` | Document management (`documents.completeautomate.com`) |
+| 🔖 **Linkwarden** | `apps/linkwarden.yaml` | Bookmark manager (`bookmarks.completeautomate.com`) |
+| 🔖 **bookmarks** | `apps/bookmarks.yaml` | nginx front for Linkwarden |
+| 🧭 **Semaphore** | `apps/semaphore.yaml` | Ansible Semaphore UI (`ops.completeautomate.com`) |
+| 🚨 **bad-request-report** | `apps/bad-request-report.yaml` | Daily Prometheus+Loki report → Telegram |
+| 🗣️ **kokoro** | `argocd/kokoro-app.yaml` | Local TTS (`kokoro-fastapi`) |
+
+### Backups
+
+| Service | Application | Description |
+|---|---|---|
+| 💾 **homelab-backup** | `apps/homelab-backup.yaml` | PVC data + k8s manifests → S3 (daily 3am) |
+| 💾 **k3s-server-backup** | `apps/k3s-server-backup.yaml` | k3s DB + TLS + token → S3 (daily 2am) |
+
+### Not in the App-of-Apps
+
+- **hermes-monitoring** (`services/hermes-monitoring/`) — node_exporter endpoints + dashboard for the Hermes Pi. No ArgoCD `Application`; applied manually.
+- **loki** (`services/loki/`) — Grafana Loki *datasource* only. Loki and Promtail themselves are Helm releases managed outside GitOps.
 
 ## 📁 Repo Structure
 
@@ -54,46 +94,30 @@ homelab-army/
 ├── .gitignore
 ├── README.md
 ├── bootstrap.sh              # One-shot cluster bootstrap
-├── ansible/                  # Ansible playbooks (k3s install, hardening, node join)
+├── ansible/                  # k3s install, hardening, node join
 ├── argocd/
-│   ├── install.yaml          # ArgoCD installation manifest
-│   ├── ingress.yaml          # ArgoCD ingress config
-│   └── pvc-redis.yaml        # Redis PVC for ArgoCD
+│   ├── install.yaml          # ArgoCD installation manifest (v3.4.3 snapshot)
+│   ├── ingress.yaml          # ArgoCD ingress (argocd.completeautomate.com)
+│   ├── pvc-redis.yaml        # Redis PVC for ArgoCD
+│   ├── kokoro-app.yaml       # kokoro Application (not in App-of-Apps)
+│   ├── linkwarden-app.yaml   # (legacy duplicate of apps/linkwarden.yaml)
+│   └── pythia-app.yaml       # (legacy duplicate of apps/pythia.yaml)
 ├── apps/
-│   ├── kustomization.yaml    # Kustomize listing of all apps
-│   ├── root.yaml             # Root App-of-Apps
-│   └── *.yaml                # One ArgoCD Application per service (28 total)
-├── dashboards/               # Custom Grafana dashboard ConfigMaps
+│   ├── kustomization.yaml    # App-of-Apps listing (38 apps)
+│   └── *.yaml                # One ArgoCD Application per service
+├── bootstrap/
+│   └── apps.yaml             # Root Application (points at apps/)
+├── docs/                     # Network docs, plans, reviews
 ├── infrastructure/
-│   ├── cloudflare/           # ClusterRole / Config for tunnel
+│   ├── cloudflare/           # ClusterRole / tunnel config (remote-managed mirror)
 │   ├── metallb/              # IP pool + L2 advertisement
-│   ├── namespaces.yaml       # All cluster namespaces
-│   ├── network-policies/     # Per-namespace NetworkPolicies (31 total)
-│   ├── nfs-provisioner/      # NFS client provisioner deployment
+│   ├── namespaces.yaml       # Cluster namespaces
+│   ├── network-policies/     # Per-namespace NetworkPolicies
+│   ├── nfs-provisioner/      # NFS client provisioner
 │   └── storage-classes.yaml  # nfs-client + local-path storage classes
-├── tools/                    # Automation scripts + docs (subdomain deploy)
-├── services/                 # Per-service Kustomize configs
-    ├── authelia/             # Authelia (SSO)
-    ├── aws-secrets/          # ExternalSecret + ClusterSecretStore
-    ├── dynamo-svc/           # DynamoDB gateway microservice
-    ├── email-svc/            # Email sending microservice
-    ├── grafana-stack/        # Grafana + Prometheus via Helm
-    ├── hermes-monitoring/    # Hermes Pi node_exporter + dashboard
-    ├── hestia/               # Admin backend — messages & leads API
-    ├── homelab-backup/       # PVC data + k8s manifests → S3 (daily 3am)
-    ├── k3s-server-backup/    # DB + TLS + token → S3 (daily 2am)
-    ├── homepage/             # Homelab dashboard
-    ├── kube-router/          # Network policy DaemonSet
-    ├── loki/                 # Loki datasource
-    ├── messages-svc/         # Contact form submission
-    ├── n8n/                  # Workflow automation
-    ├── netalertx/            # Network discovery
-    ├── pihole/               # DNS sinkhole
-    ├── s3-svc/               # S3 file storage
-    ├── slides/               # Presentation server
-    ├── tunnel-sync/          # Auto-syncs ingresses → Cloudflare tunnel
-    ├── uptime-kuma/          # Uptime monitoring
-    └── vaultwarden/          # Password manager
+├── scripts/                  # Helper scripts
+├── tools/                    # Subdomain add/delete automation + docs
+└── services/                 # Per-service Kustomize configs (37 dirs)
 ```
 
 ## ⚡ Quick Start
@@ -112,12 +136,12 @@ chmod +x bootstrap.sh
 ./bootstrap.sh
 ```
 
-That's it. The script will:
+The script:
 
-1. Install ArgoCD into the `argocd` namespace
-2. Wait for ArgoCD to be ready
-3. Apply the ingress configuration
-4. Create the root Application, which syncs everything else
+1. Installs ArgoCD into the `argocd` namespace
+2. Waits for ArgoCD to be ready
+3. Applies the ingress configuration
+4. Creates the root Application (`bootstrap/apps.yaml`), which syncs everything else
 
 ### First Login
 
@@ -131,7 +155,7 @@ Then open `https://argocd.completeautomate.com` and log in as `admin`.
 ### Manual App Sync (if needed)
 
 ```bash
-kubectl apply -f apps/kustomization.yaml
+kubectl apply -f bootstrap/apps.yaml
 ```
 
 ## 🪖 The Army Metaphor
@@ -156,21 +180,17 @@ This cluster runs on the philosophy of **CICD — Continuous Integration, Contin
 
 | Status | Task | Notes |
 |--------|------|-------|
-| ✅ | **Ansible k3s cluster setup** | Create Ansible playbooks to provision a multi-node k3s cluster from scratch (OS hardening, k3s install, join workers) — `ansible/` |
-| ✅ | **Vaultwarden** | Bitwarden-compatible password manager deployed at `vault.completeautomate.com` |
-| ✅ | **Homepage dashboard** | Service dashboard at `homepage.completeautomate.com` behind Authelia SSO |
-| ✅ | **Uptime Kuma** | Uptime monitoring at `status.completeautomate.com` |
+| ✅ | **Ansible k3s cluster setup** | Multi-node k3s from scratch — `ansible/` |
+| ✅ | **Vaultwarden** | `vault.completeautomate.com` |
+| ✅ | **Uptime Kuma** | `status.completeautomate.com` |
 | ✅ | **Hermes Pi monitoring** | node_exporter scraped by Prometheus + Grafana dashboard |
-| ✅ | **Homelab backup** | 3 layers: Hermes host → S3 (daily), k3s PVC + manifests → S3 (daily 3am), k3s server DB + TLS → S3 (daily 2am). All verified every 4h via backup-check. |
-| ✅ | **Tunnel Sync** | Auto-syncs k3s Ingress hostnames → Cloudflare tunnel config (every 15m) |
-| ✅ | **Network Policies** | 31 zero-trust policies across 8 namespaces via kube-router |
-| ✅ | **External Secrets** | AWS Secrets Manager → ESO → k8s Secrets for all sensitive data |
-| ⬜ | **LLM Wiki microservice** | Plan exists, not started (COM-8) |
-| ⬜ | **YouTube Helper microservice** | Plan exists, not started (COM-9) |
-| ⬜ | **Messages frontend** | Send Message form on messages frontend (COM-11) |
+| ✅ | **Homelab backup** | PVC + manifests → S3 (3am), k3s server DB → S3 (2am), verified every 4h |
+| ✅ | **Tunnel Sync** | Arachne syncs ingresses → Cloudflare tunnel |
+| ✅ | **Network Policies** | 35 policies across 8 namespaces |
+| ✅ | **Secrets management** | Self-hosted Infisical |
+| ✅ | **Microservices** | clio, atlas, iris, angelos, hestia, hermes, pythia, sophia, horae, mnemosyne, athena, orpheus, argus, rag-orchestrator |
 | ⬜ | **Resource limits** | n8n and Pi-hole missing resource constraints |
 | ⬜ | **PodDisruptionBudgets** | Authelia, Grafana, Traefik lack PDBs |
-| ⬜ | **Hardware watchdog** | Enable on homelab02 (undervoltage flakiness)
 
 ---
 
@@ -179,16 +199,31 @@ This cluster runs on the philosophy of **CICD — Continuous Integration, Contin
 | Service | URL | Auth |
 |---------|-----|------|
 | ArgoCD | `argocd.completeautomate.com` | Authelia SSO |
-| Grafana | `grafana.completeautomate.com` | Authelia SSO |
-| Homepage | `homepage.completeautomate.com` | Authelia SSO |
-| Uptime Kuma | `status.completeautomate.com` | Authelia SSO |
-| Pi-hole | `pihole.completeautomate.com` | Password |
 | Authelia | `auth.completeautomate.com` | Direct |
-| n8n | `n8n.completeautomate.com` | Basic auth |
-| Slides | `slides.completeautomate.com` | Authelia SSO |
-| Vaultwarden | `vault.completeautomate.com` | Authelia SSO |
-| Helios | `admin.completeautomate.com` | Google (Cognito) |
+| Helios (admin) | `admin.completeautomate.com` | Google (Cognito) |
 | Hestia | `hestia.completeautomate.com` | None (Cloudflare) |
+| Angelos | `messages.completeautomate.com` | Public form |
+| Athena (wiki) | `wiki.completeautomate.com` | Authelia SSO |
+| Linkwarden | `bookmarks.completeautomate.com` | Authelia SSO |
+| Paperless | `documents.completeautomate.com` | Authelia SSO |
+| n8n | `n8n.completeautomate.com` | Authelia SSO |
+| NetAlertX | `netalertx.completeautomate.com` | Authelia SSO |
+| Semaphore | `ops.completeautomate.com` | Authelia SSO |
+| Infisical | `secrets.completeautomate.com` | Authelia SSO |
+| Slides | `slides.completeautomate.com` | Authelia SSO |
+| Uptime Kuma | `status.completeautomate.com` | Authelia SSO |
+| Vaultwarden | `vault.completeautomate.com` | Authelia SSO |
+
+Internal-only (`.homelab.local`, not reachable from the internet):
+
+| Service | URL |
+|---------|-----|
+| Pi-hole | `pihole.homelab.local` |
+| Mnemosyne | `mnemosyne.homelab.local` |
+| Orpheus | `youtube.homelab.local` |
+| Grafana | `grafana.homelab.local` |
+
+> Grafana's public ingress is disabled in `services/grafana-stack/values.yaml` (`ingress.enabled: false`); it is reachable at `grafana.homelab.local`.
 
 ## 🔐 Google (Cognito) Auth
 
@@ -223,32 +258,40 @@ clients, all with Google enabled.
 
 ## 🔑 Secrets Management
 
-Secrets use **External Secrets Operator** backed by **AWS Secrets Manager** (`ap-southeast-1`):
+Secrets use **self-hosted Infisical** (`secrets.completeautomate.com`) with
+Kubernetes auth. `InfisicalSecret` CRs in `services/secrets/infisical-secrets.yaml`
+sync secrets into the cluster.
 
-| Secret | AWS Key | Used By |
-|--------|---------|---------|
-| AWS DynamoDB/S3 credentials | `aws-dynamo-creds` | dynamo-svc, s3-svc, backup |
-| Authelia JWT secret | `micro-army/authelia-jwt` | Authelia |
-| Authelia session secret | `micro-army/authelia-session` | Authelia |
-| Authelia encryption key | `micro-army/authelia-encryption` | Authelia |
-| Grafana admin password | `micro-army/grafana-admin` | Grafana (Helm values) |
-| SMTP credentials | `email-smtp-creds` | email-svc |
-| Cloudflare API token | `cloudflare-token` | tunnel-sync |
-| Pi-hole password | `pihole-secret` | Pi-hole |
-| n8n auth password | `n8n-secret` | n8n |
+| Managed secret | Namespace | Used By |
+|----------------|-----------|---------|
+| `aws-dynamo-creds` | microservices | clio, atlas, backups |
+| `email-smtp-creds` | microservices | iris |
+| `grafana-admin` | monitoring | Grafana |
+| `vaultwarden-secrets` | vaultwarden | Vaultwarden |
+| `n8n-secret` | n8n | n8n |
+| `paperless-secrets` | paperless | Paperless |
+| `authelia-secrets` | authelia | Authelia |
+| `linkwarden-secrets` | linkwarden | Linkwarden |
+| `semaphore-secrets` | semaphore | Semaphore |
+| `hestia-secrets` | microservices | Hestia |
+| `cloudflare-token` | arachne, cert-manager, microservices | Arachne (Cloudflare tunnel) |
+| `telegram-bot-creds` | microservices, bad-request-report | Hermes, bad-request-report |
+| `pihole-secret` | default | Pi-hole |
+| `youtube-oauth` | microservices | Orpheus |
+| `messages-admin-auth` / `messages-auth-secret` | microservices | Angelos |
 
 ## 🏗️ Adding a New Service
 
 Every service follows the same GitOps pipeline. Reference the **Hestia** deployment for a complete example → [`services/hestia/README.md`](services/hestia/README.md)
 
 | Step | What | Where |
-|---|---|---|
+||---|---|---|
 | 1 | Create k8s manifests | `services/<name>/deployment.yaml`, `service.yaml`, `ingress.yaml`, `kustomization.yaml` |
 | 2 | Register ArgoCD app | `apps/<name>.yaml` — points `source.path` at `services/<name>/` |
 | 3 | List in App-of-Apps | Add `- <name>.yaml` to `apps/kustomization.yaml` |
 | 4 | Add DNS | Cloudflare CNAME record → tunnel UUID (proxied) |
 | 5 | Document | Update "What's Deployed", "Repo Structure", "Public URLs" tables + service-level README |
-| 6 | Push & verify | ArgoCD auto-syncs; tunnel-sync refreshes tunnel config |
+| 6 | Push & verify | ArgoCD auto-syncs; Arachne refreshes tunnel config |
 
 ### DNS Setup
 
@@ -273,14 +316,15 @@ See [`services/hestia/README.md`](services/hestia/README.md) as a template.
 
 For a faster path through steps 1–5, the [`tools/`](tools/README.md) directory provides:
 
-- **[`add-subdomain.sh`](tools/add-subdomain.sh)** — One-shot script that creates all k8s manifests, registers the ArgoCD Application, adds the Cloudflare DNS CNAME, appends the tunnel ingress route, and adds a Homepage widget. Run it and just restart the tunnel + force ArgoCD sync.
+- **[`add-subdomain.sh`](tools/add-subdomain.sh)** — Creates k8s manifests, registers the ArgoCD Application, adds the Cloudflare DNS CNAME, and appends the tunnel ingress route.
 - **[`adding-new-subdomains.md`](tools/adding-new-subdomains.md)** — Full manual reference with API calls, example manifests, and a common-issues troubleshooting table.
 
 Both are documented in [`tools/README.md`](tools/README.md).
 
 ## 🔗 Related Repos
 
-- **[micro-army](https://github.com/vimalmenon/micro-army)** — Source code & Dockerfiles for the microservices (dynamo-svc, email-svc, s3-svc, messages-svc, tunnel-sync). CI builds push to `ghcr.io/vimalmenon/micro-army/*`.
+- **[micro-army](https://github.com/vimalmenon/micro-army)** — Source code & Dockerfiles for the microservices (clio, atlas, iris, angelos, hestia, hermes, pythia, sophia, horae, mnemosyne, athena, orpheus, argus, rag-orchestrator, agora, arachne). CI pushes to `ghcr.io/vimalmenon/micro-army/*`.
+- **[web](https://github.com/vimalmenon/web)** — Frontend apps: admin dashboard (Helios), marketing site, portfolio. The admin image is pushed to `ghcr.io/vimalmenon/web-admin`.
 
 ---
 
