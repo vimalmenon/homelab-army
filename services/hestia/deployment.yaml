@@ -102,18 +102,31 @@ spec:
         volumeMounts:
         - name: repos
           mountPath: /repos
+        # hestia needs 5-30s to import and warm up (longer when the node is loaded);
+        # without a startupProbe the 5s liveness delay killed it mid-boot and the
+        # rollout never converged.
+        startupProbe:
+          httpGet:
+            path: /health
+            port: 8000
+          initialDelaySeconds: 3
+          periodSeconds: 5
+          timeoutSeconds: 3
+          failureThreshold: 24
         livenessProbe:
           httpGet:
             path: /health
             port: 8000
           initialDelaySeconds: 5
           periodSeconds: 15
+          timeoutSeconds: 3
         readinessProbe:
           httpGet:
             path: /health
             port: 8000
           initialDelaySeconds: 3
           periodSeconds: 10
+          timeoutSeconds: 3
         resources:
           requests:
             cpu: 100m
