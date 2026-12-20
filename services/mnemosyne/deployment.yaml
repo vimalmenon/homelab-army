@@ -6,7 +6,7 @@ metadata:
   labels:
     app: mnemosyne
 spec:
-  replicas: 0
+  replicas: 1
   # Recreate is required for the single-writer SQLite database.
   strategy:
     type: Recreate
