@@ -1,0 +1,112 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: mnemosyne-parity-fix
+  namespace: microservices
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 1200
+  ttlSecondsAfterFinished: 7200
+  template:
+    metadata:
+      labels:
+        app: mnemosyne-parity-fix
+    spec:
+      restartPolicy: Never
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+      containers:
+        - name: fix
+          image: ghcr.io/vimalmenon/micro-army/mnemosyne
+          imagePullPolicy: Always
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              python3 - > /tmp/parity-fix-report.txt 2>&1 <<'PY' || true
+              import os, sys, boto3
+              sys.path.insert(0, "/app/src")
+              sys.path.insert(0, "/app/scripts")
+              import migrate_to_dynamodb as m
+              from dynamo_store import store
+              client = boto3.client("dynamodb", region_name=os.environ["AWS_REGION"])
+              source = m.read_sqlite(os.environ.get("DB_PATH", "/data/mnemosyne.db"))
+              expected_items = [r["PutRequest"]["Item"] for r in m.build_items(source)[store.STATE_APP]]
+              expected = {(it["app"]["S"], it["id"]["S"]) for it in expected_items}
+              stale = []
+              kw = {"TableName": "vimal", "KeyConditionExpression": "#a = :a",
+                    "ExpressionAttributeNames": {"#a": "app", "#i": "id"},
+                    "ExpressionAttributeValues": {":a": {"S": store.STATE_APP}},
+                    "ProjectionExpression": "#a, #i"}
+              while True:
+                  r = client.query(**kw)
+                  for it in r["Items"]:
+                      key = (it["app"]["S"], it["id"]["S"])
+                      if key not in expected:
+                          stale.append({"DeleteRequest": {"Key": {"app": it["app"], "id": it["id"]}}})
+                  if not r.get("LastEvaluatedKey"):
+                      break
+                  kw["ExclusiveStartKey"] = r["LastEvaluatedKey"]
+              print(f"expected_state_cards={len(expected)} stale_state_cards={len(stale)}")
+              for off in range(0, len(stale), 25):
+                  chunk = stale[off:off+25]
+                  pending = {"vimal": chunk}
+                  while pending:
+                      resp = client.batch_write_item(RequestItems=pending)
+                      pending = {t: items for t, items in (resp.get("UnprocessedItems") or {}).items() if items}
+              print(f"deleted_stale_state_cards={len(stale)}")
+              try:
+                  verification = m.verify_target(source, client, spot_check=20)
+                  print("PARITY PASS")
+                  print("counts", verification["counts"])
+                  print("spot_checked", verification["spot_checked"])
+                  print("counters", verification["counters"])
+                  print("seq", verification["seq"])
+              except Exception as exc:
+                  print("PARITY FAIL")
+                  print(type(exc).__name__, str(exc))
+              PY
+              python3 - <<'PY'
+              import os, boto3
+              s3 = boto3.client("s3", region_name=os.environ["AWS_REGION"])
+              s3.upload_file("/tmp/parity-fix-report.txt", "completeautomate-media",
+                             "backups/mnemosyne-migration/parity-fix-report.txt")
+              report = open("/tmp/parity-fix-report.txt").read()
+              if "PARITY PASS" in report:
+                  s3.put_object(Bucket="completeautomate-media",
+                                Key="backups/mnemosyne-migration/parity-ok-2-1fc4268.txt",
+                                Body=b"migration parity ok 2\n")
+              PY
+          env:
+            - name: AWS_REGION
+              value: us-east-1
+            - name: DYNAMO_TABLE
+              value: vimal
+            - name: MNEMOSYNE_STORE_BACKEND
+              value: dynamo
+            - name: AWS_ACCESS_KEY_ID
+              valueFrom:
+                secretKeyRef:
+                  name: aws-dynamo-creds
+                  key: AWS_ACCESS_KEY_ID
+            - name: AWS_SECRET_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: aws-dynamo-creds
+                  key: AWS_SECRET_ACCESS_KEY
+          volumeMounts:
+            - name: data
+              mountPath: /data
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: mnemosyne-data-local
