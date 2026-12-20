@@ -13,4 +13,4 @@ resources:
 
 images:
   - name: ghcr.io/vimalmenon/micro-army/mnemosyne
-    newTag: "76a628b"
+    newTag: "1caa198"
