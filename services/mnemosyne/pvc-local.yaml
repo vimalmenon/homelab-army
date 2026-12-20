@@ -1,0 +1,18 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: mnemosyne-data-local
+  namespace: microservices
+  annotations:
+    # The live SQLite store must not sit on NFS: WAL relies on POSIX locks and
+    # shared memory the NFS client does not honour, and every commit fsyncs to
+    # the NFS server (measured ~7 ms vs ~0.05 ms on node-local disk). local-path
+    # is ReadWriteOnce and pins the pod to one node - see COM-4689.
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 2Gi
+  storageClassName: local-path
+  volumeMode: Filesystem

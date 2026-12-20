@@ -6,6 +6,8 @@ resources:
   - service.yaml
   - servicemonitor.yaml
   - pvc.yaml
+  - pvc-local.yaml
+  - pvc-backups.yaml
   - ingress.yaml
   - cronjob-backup.yaml
   - cronjob-restore-check.yaml
