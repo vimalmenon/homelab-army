@@ -34,6 +34,8 @@ spec:
               volumeMounts:
                 - name: data
                   mountPath: /data
+                - name: backups
+                  mountPath: /data/backups
               resources:
                 requests:
                   cpu: 50m
@@ -44,4 +46,7 @@ spec:
           volumes:
             - name: data
               persistentVolumeClaim:
-                claimName: mnemosyne-data
+                claimName: mnemosyne-data-local
+            - name: backups
+              persistentVolumeClaim:
+                claimName: mnemosyne-backups

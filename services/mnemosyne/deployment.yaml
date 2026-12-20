@@ -86,4 +86,4 @@ spec:
       volumes:
       - name: data
         persistentVolumeClaim:
-          claimName: mnemosyne-data
+          claimName: mnemosyne-data-local
