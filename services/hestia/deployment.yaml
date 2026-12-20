@@ -99,11 +99,6 @@ spec:
               key: qa_api_key
         - name: ISSUE_STORE
           value: mnemosyne
-        # Temporary scope: the grooming pass reads only the DynamoDB migration
-        # epic's stories (label) so a sweep finishes in seconds instead of
-        # walking the whole board. Remove this env to restore the full sweep.
-        - name: GROOM_SCOPE_LABEL
-          value: dynamo-migration
         volumeMounts:
         - name: repos
           mountPath: /repos
