@@ -27,7 +27,7 @@ spec:
         - name: DASHSCOPE_BASE_URL
           value: https://dashscope-intl.aliyuncs.com
         - name: CAPTURE_IMAGE
-          value: ghcr.io/vimalmenon/micro-army/capture:48c743b5f2c0b6f15cb960a3dca36a48355dbce0
+          value: ghcr.io/vimalmenon/micro-army/capture:5fe5bf62c3df9414a966624c6f93e563a09ccc1a
         livenessProbe:
           httpGet:
             path: /health
