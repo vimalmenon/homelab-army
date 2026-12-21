@@ -1,0 +1,33 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: completeautomate-preview
+  namespace: microservices
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: completeautomate-preview
+  template:
+    metadata:
+      labels:
+        app: completeautomate-preview
+    spec:
+      containers:
+        - name: completeautomate-preview
+          image: ghcr.io/vimalmenon/web-completeautomate-preview
+          ports:
+            - containerPort: 80
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 80
+            initialDelaySeconds: 3
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 200m
+              memory: 128Mi

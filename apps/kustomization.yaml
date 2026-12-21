@@ -13,6 +13,7 @@ resources:
   - cert-manager.yaml
   - clio.yaml
   - cluster-issuer.yaml
+  - completeautomate-preview.yaml
   - grafana-stack.yaml
   - helios.yaml
   - hermes.yaml

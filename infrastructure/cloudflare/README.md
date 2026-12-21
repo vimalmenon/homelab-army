@@ -8,8 +8,8 @@ its own store. There is no local config file in play at runtime.
 **Runtime:** `cloudflared-tunnel.service` with `--token`, on `homelab01`
 
 **Config source:** Cloudflare (`source: cloudflare` on the API), currently
-version 48, 19 ingress rules — 18 hostnames plus the catch-all
-`http_status:404`.
+19 ingress rules — 18 hostnames (including the Complete Automate preview at
+`home.completeautomate.com`) plus the catch-all `http_status:404`.
 
 ## Files in this directory
 
@@ -29,7 +29,7 @@ authoritative and isn't. It had already drifted to 17 hosts against 19 live
 before this script existed.
 
 ```bash
-./sync-tunnel-config.py            # check; exit 0 in sync, 1 on drift, 2 if it cannot check
+./sync-tunnel-config.py --check    # exit 0 in sync, 1 on drift, 2 if it cannot check
 ./sync-tunnel-config.py --write    # regenerate config.yml from the live tunnel
 ./sync-tunnel-config.py --quiet    # exit code only, for scripting
 ```
