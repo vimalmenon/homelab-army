@@ -28,6 +28,13 @@ spec:
           value: https://dashscope-intl.aliyuncs.com
         - name: CAPTURE_IMAGE
           value: ghcr.io/vimalmenon/micro-army/capture:5fe5bf62c3df9414a966624c6f93e563a09ccc1a
+        - name: HESTIA_SVC_URL
+          value: http://hestia.microservices.svc.cluster.local:8000
+        - name: HESTIA_API_KEY
+          valueFrom:
+            secretKeyRef:
+              name: hestia-secrets
+              key: api_key
         livenessProbe:
           httpGet:
             path: /health
