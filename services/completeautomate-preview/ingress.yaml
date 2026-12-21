@@ -1,0 +1,36 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: completeautomate-preview
+  namespace: microservices
+  annotations:
+    traefik.ingress.kubernetes.io/router.entrypoints: web,websecure
+    # No Authelia forward auth: the preview is public, like the production marketing site.
+    traefik.ingress.kubernetes.io/router.middlewares: authelia-add-https@kubernetescrd,microservices-completeautomate-preview-security-headers@kubernetescrd
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: home.completeautomate.com
+      http:
+        paths:
+          - backend:
+              service:
+                name: completeautomate-preview
+                port:
+                  number: 80
+            path: /
+            pathType: Prefix
+    - host: home.homelab.local
+      http:
+        paths:
+          - backend:
+              service:
+                name: completeautomate-preview
+                port:
+                  number: 80
+            path: /
+            pathType: Prefix
+  tls:
+    - hosts:
+        - home.completeautomate.com
+        - home.homelab.local

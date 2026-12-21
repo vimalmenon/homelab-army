@@ -21,7 +21,7 @@ k3s version is pinned in `ansible/inventory/group_vars/all.yml` (`k3s_version`).
 
 ## 🚀 What's Deployed
 
-The App-of-Apps at `apps/kustomization.yaml` registers every ArgoCD `Application` below (38 apps). One additional app, **kokoro**, lives in `argocd/kokoro-app.yaml`.
+The App-of-Apps at `apps/kustomization.yaml` registers every ArgoCD `Application` below (39 apps). One additional app, **kokoro**, lives in `argocd/kokoro-app.yaml`.
 
 ### Microservices (`microservices` namespace — built by [micro-army](https://github.com/vimalmenon/micro-army))
 
@@ -42,6 +42,7 @@ The App-of-Apps at `apps/kustomization.yaml` registers every ArgoCD `Application
 | 📸 **Argus** | `apps/argus.yaml` | Screenshot library (Atlas + Clio) |
 | 🔍 **rag-orchestrator** | `apps/rag-orchestrator.yaml` | RAG & LLM orchestration |
 | 🖥️ **Helios** | `apps/helios.yaml` | Admin dashboard (image built by [vimalmenon/web](https://github.com/vimalmenon/web)) |
+| 🌐 **Complete Automate preview** | `apps/completeautomate-preview.yaml` | Static preview of completeautomate.com (`home.completeautomate.com`; image built by [vimalmenon/web](https://github.com/vimalmenon/web)) |
 | 🕸️ **Arachne** | `apps/arachne.yaml` | Syncs ingresses → Cloudflare tunnel (own `arachne` namespace) |
 
 ### Platform & infrastructure
@@ -103,7 +104,7 @@ homelab-army/
 │   ├── linkwarden-app.yaml   # (legacy duplicate of apps/linkwarden.yaml)
 │   └── pythia-app.yaml       # (legacy duplicate of apps/pythia.yaml)
 ├── apps/
-│   ├── kustomization.yaml    # App-of-Apps listing (38 apps)
+│   ├── kustomization.yaml    # App-of-Apps listing (39 apps)
 │   └── *.yaml                # One ArgoCD Application per service
 ├── bootstrap/
 │   └── apps.yaml             # Root Application (points at apps/)
@@ -117,7 +118,7 @@ homelab-army/
 │   └── storage-classes.yaml  # nfs-client + local-path storage classes
 ├── scripts/                  # Helper scripts
 ├── tools/                    # Subdomain add/delete automation + docs
-└── services/                 # Per-service Kustomize configs (37 dirs)
+└── services/                 # Per-service Kustomize configs (38 dirs)
 ```
 
 ## ⚡ Quick Start
@@ -188,7 +189,7 @@ This cluster runs on the philosophy of **CICD — Continuous Integration, Contin
 | ✅ | **Tunnel Sync** | Arachne syncs ingresses → Cloudflare tunnel |
 | ✅ | **Network Policies** | 35 policies across 8 namespaces |
 | ✅ | **Secrets management** | Self-hosted Infisical |
-| ✅ | **Microservices** | clio, atlas, iris, angelos, hestia, hermes, pythia, sophia, horae, mnemosyne, athena, orpheus, argus, rag-orchestrator |
+| ✅ | **Microservices** | clio, atlas, iris, angelos, hestia, hermes, pythia, sophia, horae, mnemosyne, athena, orpheus, argus, rag-orchestrator, completeautomate-preview |
 | ⬜ | **Resource limits** | n8n and Pi-hole missing resource constraints |
 | ⬜ | **PodDisruptionBudgets** | Authelia, Grafana, Traefik lack PDBs |
 
@@ -201,6 +202,8 @@ This cluster runs on the philosophy of **CICD — Continuous Integration, Contin
 | ArgoCD | `argocd.completeautomate.com` | Authelia SSO |
 | Authelia | `auth.completeautomate.com` | Direct |
 | Helios (admin) | `admin.completeautomate.com` | Google (Cognito) |
+| Complete Automate preview | `home.completeautomate.com` | None (public preview) |
+| Complete Automate production | `completeautomate.com` | None (public; GitHub Pages, on-demand release) |
 | Hestia | `hestia.completeautomate.com` | None (Cloudflare) |
 | Angelos | `messages.completeautomate.com` | Public form |
 | Athena (wiki) | `wiki.completeautomate.com` | Authelia SSO |
@@ -224,6 +227,24 @@ Internal-only (`.homelab.local`, not reachable from the internet):
 | Grafana | `grafana.homelab.local` |
 
 > Grafana's public ingress is disabled in `services/grafana-stack/values.yaml` (`ingress.enabled: false`); it is reachable at `grafana.homelab.local`.
+
+## Complete Automate: preview vs production
+
+**Preview (`home.completeautomate.com`)** rolls out on every green CI run on `main` in [vimalmenon/web](https://github.com/vimalmenon/web). The preview image workflow builds a native ARM64 image, `ghcr.io/vimalmenon/web-completeautomate-preview:<commit sha>` (no `:latest`), and bumps `newTag` in [the preview kustomization](services/completeautomate-preview/kustomization.yaml). ArgoCD syncs nginx behind Traefik and the Cloudflare tunnel. The preview is public: Traefik redirects HTTP to HTTPS with `authelia-add-https` and applies `completeautomate-preview-security-headers`, without Authelia forward auth.
+
+**Production (`completeautomate.com`)** changes only when the web repo's **Release completeautomate** workflow is run on demand (`workflow_dispatch`, `ref` defaults to `main`). It runs lint, TypeScript checks, and the build, then pushes `apps/completeautomate/out` to the `deploy` branch of `vimalmenon/completeautomate.github.io` for GitHub Pages. Merging to `main` does not release `completeautomate.com`; `vimalmenon.com` still auto-publishes on green CI via `deploy.yml`.
+
+**Promote to production:** Run the workflow for the preview SHA or tag. Omit `-f ref=...` to release `main`.
+
+```bash
+gh workflow run "Release completeautomate" --repo vimalmenon/web -f ref="<sha-or-tag>"
+curl -s https://completeautomate.com/version.json
+curl -fsS https://completeautomate.com/ | grep -oE '<title>[^<]*</title>'
+```
+
+After the release finishes, confirm the expected version and page title. **Production rollback:** rerun the release workflow with an earlier ref or SHA. **Preview rollback:** restore an earlier `newTag` SHA and commit and push to `main`, or revert the bump commit and push; ArgoCD syncs the restored pin.
+
+The web repo uses `COMPLETEAAUTOMATE_DEPLOY_KEY` for production Pages and `HOMELAB_DEPLOY_KEY` for image workflows that update `homelab-army`.
 
 ## 🔐 Google (Cognito) Auth
 
