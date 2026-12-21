@@ -15,6 +15,7 @@ spec:
       labels:
         app: argus
     spec:
+      serviceAccountName: argus
       containers:
       - name: argus
         image: ghcr.io/vimalmenon/micro-army/argus
@@ -25,6 +26,8 @@ spec:
         env:
         - name: DASHSCOPE_BASE_URL
           value: https://dashscope-intl.aliyuncs.com
+        - name: CAPTURE_IMAGE
+          value: ghcr.io/vimalmenon/micro-army/capture:48c743b5f2c0b6f15cb960a3dca36a48355dbce0
         livenessProbe:
           httpGet:
             path: /health

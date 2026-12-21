@@ -1,0 +1,29 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: argus
+  namespace: microservices
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: argus-capture-jobs
+  namespace: microservices
+rules:
+  - apiGroups: ["batch"]
+    resources: ["jobs"]
+    verbs: ["create", "get", "list", "watch", "delete"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: argus-capture-jobs
+  namespace: microservices
+subjects:
+  - kind: ServiceAccount
+    name: argus
+    namespace: microservices
+roleRef:
+  kind: Role
+  name: argus-capture-jobs
+  apiGroup: rbac.authorization.k8s.io
