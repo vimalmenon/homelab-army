@@ -7,4 +7,4 @@ resources:
 
 images:
   - name: ghcr.io/vimalmenon/micro-army/rag-orchestrator
-    newTag: "6de26ee"
+    newTag: "f388aa2"
