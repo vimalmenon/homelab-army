@@ -80,6 +80,8 @@ spec:
             secretKeyRef:
               name: llm-api-creds
               key: DASHSCOPE_API_KEY
+        - name: DASHSCOPE_VISION_MODEL
+          value: qwen3-vl-plus
         - name: HORAE_API_KEY
           valueFrom:
             secretKeyRef:
