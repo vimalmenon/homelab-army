@@ -20,6 +20,16 @@ spec:
       labels:
         app: authelia
     spec:
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: kubernetes.io/hostname
+                    operator: In
+                    values:
+                      - homelab02
+                      - homelab03
       containers:
       - args:
         - --config
@@ -48,6 +58,11 @@ spec:
             secretKeyRef:
               name: authelia-secrets
               key: SESSION_SECRET
+        - name: AUTHELIA_SESSION_REDIS_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: authelia-valkey
+              key: password
         - name: AUTHELIA_STORAGE_ENCRYPTION_KEY
           valueFrom:
             secretKeyRef:
