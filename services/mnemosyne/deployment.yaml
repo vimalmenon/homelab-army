@@ -23,6 +23,16 @@ spec:
         runAsUser: 1000
         runAsGroup: 1000
         fsGroup: 1000
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: kubernetes.io/hostname
+                    operator: In
+                    values:
+                      - homelab02
+                      - homelab03
       containers:
       - name: mnemosyne
         image: ghcr.io/vimalmenon/micro-army/mnemosyne
@@ -64,8 +74,9 @@ spec:
           initialDelaySeconds: 3
           periodSeconds: 10
           timeoutSeconds: 10
-          # SQLite on NFS can stall for seconds under a write burst; one slow
-          # answer must not drop the Service's only endpoint.
+          # SQLite now lives on node-local disk (local-path PVC); keep extra
+          # tolerance for I/O bursts so one slow answer does not drop the
+          # Service's only endpoint.
           failureThreshold: 6
         # Schema init is fast; this provides headroom during startup.
         startupProbe:

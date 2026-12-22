@@ -2,6 +2,8 @@
 
 Operational runbook (monitoring, alerts, host failure, disk growth, upgrade and credential rotation): [runbook.md](runbook.md).
 
+Mnemosyne local-disk storage verification (COM-9986): [mnemosyne-local-disk.md](mnemosyne-local-disk.md).
+
 `vmpi05` (`192.168.10.111`) is the external PostgreSQL and Valkey host. It runs RevyOS (Debian sid base) on riscv64 with 4 CPUs, 15.8 GB RAM, and 111 GB eMMC.
 
 ## PostgreSQL
