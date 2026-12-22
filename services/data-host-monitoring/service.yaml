@@ -1,0 +1,23 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: data-host-monitoring
+  namespace: monitoring
+  labels:
+    app: data-host-monitoring
+    release: prometheus
+spec:
+  ports:
+    - name: postgres
+      port: 9187
+      protocol: TCP
+      targetPort: 9187
+    - name: valkey
+      port: 9121
+      protocol: TCP
+      targetPort: 9121
+    - name: node
+      port: 9100
+      protocol: TCP
+      targetPort: 9100
+  clusterIP: None

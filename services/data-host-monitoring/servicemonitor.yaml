@@ -1,0 +1,28 @@
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: data-host-monitoring
+  namespace: monitoring
+  labels:
+    app: data-host-monitoring
+    release: prometheus
+spec:
+  selector:
+    matchLabels:
+      app: data-host-monitoring
+  namespaceSelector:
+    matchNames:
+      - monitoring
+  endpoints:
+    - port: postgres
+      path: /metrics
+      interval: 30s
+      scrapeTimeout: 10s
+    - port: valkey
+      path: /metrics
+      interval: 30s
+      scrapeTimeout: 10s
+    - port: node
+      path: /metrics
+      interval: 30s
+      scrapeTimeout: 10s

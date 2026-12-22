@@ -482,6 +482,122 @@ grafana:
               title: ⏰ Backup Missed — No recent backup
               uid: backup-missed
 
+        - folder: Cluster Alerts
+          interval: 30s
+          name: data-host-health
+          orgId: 1
+          rules:
+          - annotations:
+              description: One or more vmpi05 exporters (postgres_exporter :9187, valkey exporter :9121, node_exporter :9100) have been unreachable for 3 minutes. Check the host power/network and UFW rules from the cluster nodes before following docs/data-host/runbook.md.
+              summary: Data host (vmpi05) unreachable
+            condition: A
+            data:
+            - datasourceUid: prometheus
+              model:
+                expr: min(up{instance=~"192.168.10.111:(9100|9121|9187)"}) == 0
+                interval: 30s
+                refId: A
+              refId: A
+              relativeTimeRange:
+                from: 300
+                to: 0
+            execErrState: Alerting
+            for: 3m
+            labels:
+              severity: critical
+              team: homelab
+            noDataState: Alerting
+            title: Data host unreachable
+            uid: data-host-unreachable
+          - annotations:
+              description: The nightly pg_dump or restic backup on vmpi05 has not produced a fresh artifact for over 24 hours. Check datahost-pg-dump.timer, datahost-restic-backup.timer and docs/data-host/backups.md.
+              summary: Data host backup older than 24h
+            condition: A
+            data:
+            - datasourceUid: prometheus
+              model:
+                expr: max(time() - datahost_backup_last_success_timestamp_seconds) > 86400
+                interval: 30s
+                refId: A
+              refId: A
+              relativeTimeRange:
+                from: 300
+                to: 0
+            execErrState: Alerting
+            for: 5m
+            labels:
+              severity: critical
+              team: homelab
+            noDataState: Alerting
+            title: Data host backup age > 24h
+            uid: data-host-backup-age
+          - annotations:
+              description: Root filesystem on vmpi05 is over 80% used. Free space using docs/data-host/runbook.md (disk growth) before the eMMC fills.
+              summary: Data host disk usage above 80%
+            condition: A
+            data:
+            - datasourceUid: prometheus
+              model:
+                expr: 100 * (1 - node_filesystem_avail_bytes{instance="192.168.10.111:9100",mountpoint="/"} / node_filesystem_size_bytes{instance="192.168.10.111:9100",mountpoint="/"}) > 80
+                interval: 30s
+                refId: A
+              refId: A
+              relativeTimeRange:
+                from: 300
+                to: 0
+            execErrState: Alerting
+            for: 5m
+            labels:
+              severity: warning
+              team: homelab
+            noDataState: OK
+            title: Data host disk > 80%
+            uid: data-host-disk-usage
+          - annotations:
+              description: PostgreSQL on vmpi05 is using more than 80% of max_connections (200). Check pg_stat_activity for leaking or long-running sessions before raising max_connections.
+              summary: PostgreSQL connections above 80% of max_connections
+            condition: A
+            data:
+            - datasourceUid: prometheus
+              model:
+                expr: 100 * sum(pg_stat_activity_count{instance="192.168.10.111:9187",datname!=""}) / pg_settings_max_connections{instance="192.168.10.111:9187"} > 80
+                interval: 30s
+                refId: A
+              refId: A
+              relativeTimeRange:
+                from: 300
+                to: 0
+            execErrState: Alerting
+            for: 5m
+            labels:
+              severity: warning
+              team: homelab
+            noDataState: OK
+            title: PostgreSQL connection saturation
+            uid: data-host-postgres-connections
+          - annotations:
+              description: Valkey on vmpi05 has an uptime below 5 minutes, indicating a restart. Confirm redis_up=1, check journalctl -u valkey-server and docs/data-host/runbook.md.
+              summary: Valkey on data host restarted (uptime under 5 minutes)
+            condition: A
+            data:
+            - datasourceUid: prometheus
+              model:
+                expr: redis_uptime_in_seconds{instance="192.168.10.111:9121"} < 300 and redis_up{instance="192.168.10.111:9121"} == 1
+                interval: 30s
+                refId: A
+              refId: A
+              relativeTimeRange:
+                from: 300
+                to: 0
+            execErrState: Alerting
+            for: 1m
+            labels:
+              severity: warning
+              team: homelab
+            noDataState: OK
+            title: Valkey restarted
+            uid: data-host-valkey-restarts
+
 # ============================================================================
 # kube-state-metrics
 # ============================================================================

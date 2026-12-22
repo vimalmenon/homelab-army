@@ -1,0 +1,49 @@
+name: Validate data-host monitoring
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - services/data-host-monitoring/**
+      - apps/data-host-monitoring.yaml
+      - apps/kustomization.yaml
+      - services/grafana-stack/alerting-rules.yaml
+      - services/grafana-stack/values.yaml
+      - docs/data-host/runbook.md
+      - scripts/check_data_host_monitoring.py
+      - scripts/test_check_data_host_monitoring.py
+      - scripts/validate_alert_rules.py
+      - .github/workflows/validate-data-host-monitoring.yml
+  pull_request:
+    paths:
+      - services/data-host-monitoring/**
+      - apps/data-host-monitoring.yaml
+      - apps/kustomization.yaml
+      - services/grafana-stack/alerting-rules.yaml
+      - services/grafana-stack/values.yaml
+      - docs/data-host/runbook.md
+      - scripts/check_data_host_monitoring.py
+      - scripts/test_check_data_host_monitoring.py
+      - scripts/validate_alert_rules.py
+      - .github/workflows/validate-data-host-monitoring.yml
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install PyYAML
+        run: pip install pyyaml==6.0.2
+      - name: Validate alert rules
+        run: python scripts/validate_alert_rules.py
+      - name: Run data-host monitoring health-dependency checks
+        run: python scripts/check_data_host_monitoring.py --static
+      - name: Run data-host monitoring tests
+        run: python -m unittest scripts/test_check_data_host_monitoring.py -v
