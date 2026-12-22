@@ -1,0 +1,315 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: dashboard-data-host
+  namespace: monitoring
+  labels:
+    grafana_dashboard: "1"
+data:
+  data-host.json: |
+    {
+      "id": null,
+      "uid": "data-host-monitoring",
+      "title": "Data Host (vmpi05) — PostgreSQL, Valkey and Backups",
+      "description": "Monitoring for the external vmpi05 data host: PostgreSQL connections/slow queries/disk/backup age, Valkey uptime and host exporter health.",
+      "tags": ["data-host", "vmpi05", "postgresql", "valkey"],
+      "timezone": "browser",
+      "schemaVersion": 39,
+      "version": 1,
+      "refresh": "30s",
+      "time": { "from": "now-6h", "to": "now" },
+      "panels": [
+        {
+          "id": 1,
+          "type": "stat",
+          "title": "Data host exporters up",
+          "description": "Number of reachable vmpi05 exporters (postgres 9187, valkey 9121, node 9100). Text value makes state readable without colour.",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "gridPos": { "h": 6, "w": 4, "x": 0, "y": 0 },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  { "color": "red", "value": null },
+                  { "color": "orange", "value": 1 },
+                  { "color": "green", "value": 3 }
+                ]
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+            "colorMode": "value",
+            "graphMode": "none",
+            "textMode": "value_and_name"
+          },
+          "targets": [
+            {
+              "datasource": { "type": "prometheus", "uid": "prometheus" },
+              "expr": "sum(up{instance=~\"192.168.10.111:(9100|9121|9187)\"})",
+              "legendFormat": "Exporters up",
+              "refId": "A"
+            }
+          ]
+        },
+        {
+          "id": 2,
+          "type": "stat",
+          "title": "PostgreSQL up",
+          "description": "pg_up reports 1 when postgres_exporter can query PostgreSQL.",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "gridPos": { "h": 6, "w": 4, "x": 4, "y": 0 },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "mappings": [
+                { "type": "value", "options": { "1": { "text": "UP" }, "0": { "text": "DOWN" } } }
+              ],
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  { "color": "red", "value": null },
+                  { "color": "green", "value": 1 }
+                ]
+              }
+            },
+            "overrides": []
+          },
+          "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "colorMode": "value", "graphMode": "none", "textMode": "value" },
+          "targets": [
+            {
+              "datasource": { "type": "prometheus", "uid": "prometheus" },
+              "expr": "pg_up{instance=\"192.168.10.111:9187\"}",
+              "legendFormat": "PostgreSQL",
+              "refId": "A"
+            }
+          ]
+        },
+        {
+          "id": 3,
+          "type": "stat",
+          "title": "Valkey up / uptime",
+          "description": "redis_up and Valkey uptime in seconds; uptime resets on a Valkey restart.",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "gridPos": { "h": 6, "w": 4, "x": 8, "y": 0 },
+          "fieldConfig": {
+            "defaults": { "unit": "s", "thresholds": { "mode": "absolute", "steps": [{ "color": "red", "value": null }, { "color": "green", "value": 1 }] } },
+            "overrides": []
+          },
+          "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "colorMode": "value", "graphMode": "none", "textMode": "value" },
+          "targets": [
+            {
+              "datasource": { "type": "prometheus", "uid": "prometheus" },
+              "expr": "redis_uptime_in_seconds{instance=\"192.168.10.111:9121\"}",
+              "legendFormat": "Valkey uptime",
+              "refId": "A"
+            }
+          ]
+        },
+        {
+          "id": 4,
+          "type": "stat",
+          "title": "Backup age (hours)",
+          "description": "Oldest of the nightly pg_dump and local restic repository snapshots, in hours. Alert fires above 24h.",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "gridPos": { "h": 6, "w": 6, "x": 12, "y": 0 },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "h",
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  { "color": "green", "value": null },
+                  { "color": "orange", "value": 12 },
+                  { "color": "red", "value": 24 }
+                ]
+              }
+            },
+            "overrides": []
+          },
+          "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "colorMode": "value", "graphMode": "none", "textMode": "value" },
+          "targets": [
+            {
+              "datasource": { "type": "prometheus", "uid": "prometheus" },
+              "expr": "max(time() - datahost_backup_last_success_timestamp_seconds) / 3600",
+              "legendFormat": "Backup age",
+              "refId": "A"
+            }
+          ]
+        },
+        {
+          "id": 5,
+          "type": "gauge",
+          "title": "PostgreSQL connection saturation",
+          "description": "Active/idle connections divided by max_connections (200). Alert fires above 80%.",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "gridPos": { "h": 6, "w": 6, "x": 18, "y": 0 },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percent",
+              "min": 0,
+              "max": 100,
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  { "color": "green", "value": null },
+                  { "color": "orange", "value": 70 },
+                  { "color": "red", "value": 80 }
+                ]
+              }
+            },
+            "overrides": []
+          },
+          "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "showThresholdLabels": false, "showThresholdMarkers": true },
+          "targets": [
+            {
+              "datasource": { "type": "prometheus", "uid": "prometheus" },
+              "expr": "100 * sum(pg_stat_activity_count{instance=\"192.168.10.111:9187\",datname!=\"\"}) / pg_settings_max_connections{instance=\"192.168.10.111:9187\"}",
+              "legendFormat": "Connections %",
+              "refId": "A"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "type": "timeseries",
+          "title": "PostgreSQL connections",
+          "description": "Connections by database from pg_stat_activity and the configured max_connections ceiling.",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "gridPos": { "h": 8, "w": 12, "x": 0, "y": 6 },
+          "fieldConfig": { "defaults": { "unit": "short" }, "overrides": [] },
+          "options": { "legend": { "displayMode": "list", "placement": "bottom" }, "tooltip": { "mode": "multi" } },
+          "targets": [
+            {
+              "datasource": { "type": "prometheus", "uid": "prometheus" },
+              "expr": "sum by (datname) (pg_stat_activity_count{instance=\"192.168.10.111:9187\",datname!=\"\"})",
+              "legendFormat": "{{datname}}",
+              "refId": "A"
+            },
+            {
+              "datasource": { "type": "prometheus", "uid": "prometheus" },
+              "expr": "pg_settings_max_connections{instance=\"192.168.10.111:9187\"}",
+              "legendFormat": "max_connections",
+              "refId": "B"
+            }
+          ]
+        },
+        {
+          "id": 7,
+          "type": "timeseries",
+          "title": "Slow queries — longest transaction duration",
+          "description": "pg_stat_activity max transaction duration in seconds (slow-query proxy exported by postgres_exporter 0.11).",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "gridPos": { "h": 8, "w": 12, "x": 12, "y": 6 },
+          "fieldConfig": { "defaults": { "unit": "s" }, "overrides": [] },
+          "options": { "legend": { "displayMode": "list", "placement": "bottom" }, "tooltip": { "mode": "multi" } },
+          "targets": [
+            {
+              "datasource": { "type": "prometheus", "uid": "prometheus" },
+              "expr": "pg_stat_activity_max_tx_duration{instance=\"192.168.10.111:9187\"}",
+              "legendFormat": "Max transaction duration",
+              "refId": "A"
+            }
+          ]
+        },
+        {
+          "id": 8,
+          "type": "timeseries",
+          "title": "Disk usage (/ on emmc)",
+          "description": "Root filesystem usage percent from node_exporter. Alert fires above 80%.",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "gridPos": { "h": 8, "w": 12, "x": 0, "y": 14 },
+          "fieldConfig": { "defaults": { "unit": "percent", "min": 0, "max": 100, "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }, { "color": "orange", "value": 75 }, { "color": "red", "value": 80 }] } }, "overrides": [] },
+          "options": { "legend": { "displayMode": "list", "placement": "bottom" }, "tooltip": { "mode": "multi" } },
+          "targets": [
+            {
+              "datasource": { "type": "prometheus", "uid": "prometheus" },
+              "expr": "100 * (1 - node_filesystem_avail_bytes{instance=\"192.168.10.111:9100\",mountpoint=\"/\"} / node_filesystem_size_bytes{instance=\"192.168.10.111:9100\",mountpoint=\"/\"})",
+              "legendFormat": "Disk used %",
+              "refId": "A"
+            }
+          ]
+        },
+        {
+          "id": 9,
+          "type": "timeseries",
+          "title": "Backup and repository age",
+          "description": "Age in seconds of the nightly pg_dump and local restic snapshot repositories. Alert fires above 24h (86400s).",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "gridPos": { "h": 8, "w": 12, "x": 12, "y": 14 },
+          "fieldConfig": { "defaults": { "unit": "s" }, "overrides": [] },
+          "options": { "legend": { "displayMode": "list", "placement": "bottom" }, "tooltip": { "mode": "multi" } },
+          "targets": [
+            {
+              "datasource": { "type": "prometheus", "uid": "prometheus" },
+              "expr": "time() - datahost_backup_last_success_timestamp_seconds{instance=\"192.168.10.111:9100\"}",
+              "legendFormat": "{{type}} age",
+              "refId": "A"
+            },
+            {
+              "datasource": { "type": "prometheus", "uid": "prometheus" },
+              "expr": "pg_stat_archiver_last_archive_age{instance=\"192.168.10.111:9187\"}",
+              "legendFormat": "WAL archive age",
+              "refId": "B"
+            }
+          ]
+        },
+        {
+          "id": 10,
+          "type": "timeseries",
+          "title": "WAL archive failures and PostgreSQL database size",
+          "description": "pg_stat_archiver failed WAL count and database size bytes.",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "gridPos": { "h": 8, "w": 12, "x": 0, "y": 22 },
+          "fieldConfig": { "defaults": {}, "overrides": [] },
+          "options": { "legend": { "displayMode": "list", "placement": "bottom" }, "tooltip": { "mode": "multi" } },
+          "targets": [
+            {
+              "datasource": { "type": "prometheus", "uid": "prometheus" },
+              "expr": "pg_stat_archiver_failed_count{instance=\"192.168.10.111:9187\"}",
+              "legendFormat": "WAL archive failures",
+              "refId": "A"
+            },
+            {
+              "datasource": { "type": "prometheus", "uid": "prometheus" },
+              "expr": "pg_database_size_bytes{instance=\"192.168.10.111:9187\",datname!~\"template0|template1\"}",
+              "legendFormat": "{{datname}}",
+              "refId": "B"
+            }
+          ]
+        },
+        {
+          "id": 11,
+          "type": "timeseries",
+          "title": "Valkey clients, restarts and memory",
+          "description": "Valkey connected clients vs maxclients, uptime (resets on restart) and used memory.",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "gridPos": { "h": 8, "w": 12, "x": 12, "y": 22 },
+          "fieldConfig": { "defaults": {}, "overrides": [] },
+          "options": { "legend": { "displayMode": "list", "placement": "bottom" }, "tooltip": { "mode": "multi" } },
+          "targets": [
+            {
+              "datasource": { "type": "prometheus", "uid": "prometheus" },
+              "expr": "redis_connected_clients{instance=\"192.168.10.111:9121\"}",
+              "legendFormat": "connected clients",
+              "refId": "A"
+            },
+            {
+              "datasource": { "type": "prometheus", "uid": "prometheus" },
+              "expr": "redis_config_maxclients{instance=\"192.168.10.111:9121\"}",
+              "legendFormat": "maxclients",
+              "refId": "B"
+            },
+            {
+              "datasource": { "type": "prometheus", "uid": "prometheus" },
+              "expr": "redis_uptime_in_seconds{instance=\"192.168.10.111:9121\"}",
+              "legendFormat": "uptime seconds",
+              "refId": "C"
+            }
+          ]
+        }
+      ]
+    }
