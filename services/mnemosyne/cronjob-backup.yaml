@@ -25,7 +25,32 @@ spec:
             - name: backup
               image: ghcr.io/vimalmenon/micro-army/mnemosyne
               imagePullPolicy: Always
-              command: ["python3", "-m", "backup", "backup"]
+              command: ["/bin/sh", "-c"]
+              args:
+                - |
+                  set -eu
+                  SNAP="$(python3 -m backup backup)"
+                  echo "mnemosyne-backup snapshot=${SNAP}"
+                  [ -d /data/datahost ] || { echo "ERROR datahost mirror dir missing: /data/datahost" >&2; exit 1; }
+                  grep -q " /data/datahost " /proc/mounts || { echo "ERROR datahost mirror is not a mount at /data/datahost" >&2; exit 1; }
+                  NEW_SIZE="$(stat -c %s "$SNAP")"
+                  BASE="$(basename "$SNAP")"
+                  DEST="/data/datahost/${BASE}"
+                  PREV="$(ls -1 /data/datahost/mnemosyne-*.db 2>/dev/null | sort | tail -n 1 || true)"
+                  if [ -n "$PREV" ]; then
+                    PREV_SIZE="$(stat -c %s "$PREV")"
+                    if [ "$NEW_SIZE" -lt "$PREV_SIZE" ]; then
+                      echo "ERROR snapshot smaller than previous: new=${NEW_SIZE} previous=${PREV_SIZE} previous_file=${PREV}" >&2
+                      exit 1
+                    fi
+                  fi
+                  cp -a "$SNAP" "$DEST"
+                  COPY_SIZE="$(stat -c %s "$DEST")"
+                  [ "$COPY_SIZE" -eq "$NEW_SIZE" ] || { echo "ERROR mirror copy size mismatch src=${NEW_SIZE} dst=${COPY_SIZE}" >&2; exit 1; }
+                  SRC_SHA="$(sha256sum "$SNAP" | cut -d' ' -f1)"
+                  DST_SHA="$(sha256sum "$DEST" | cut -d' ' -f1)"
+                  [ "$SRC_SHA" = "$DST_SHA" ] || { echo "ERROR mirror copy sha256 mismatch src=${SRC_SHA} dst=${DST_SHA}" >&2; exit 1; }
+                  echo "mnemosyne-backup mirror=${DEST} size=${COPY_SIZE} sha256=${DST_SHA}"
               env:
                 - name: MNEMOSYNE_DB_PATH
                   value: /data/mnemosyne.db
@@ -38,6 +63,8 @@ spec:
                   mountPath: /data
                 - name: backups
                   mountPath: /data/backups
+                - name: datahost-mirror
+                  mountPath: /data/datahost
               resources:
                 requests:
                   cpu: 50m
@@ -52,3 +79,7 @@ spec:
             - name: backups
               persistentVolumeClaim:
                 claimName: mnemosyne-backups
+            - name: datahost-mirror
+              nfs:
+                server: 192.168.10.111
+                path: /srv/backups/mnemosyne
