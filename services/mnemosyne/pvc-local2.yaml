@@ -1,0 +1,17 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: mnemosyne-data-local2
+  namespace: microservices
+  annotations:
+    # Replacement local-path volume provisioned on homelab03 after homelab02 went
+    # NotReady (kubelet stopped posting 2026-12-22T22:21+08:00); the original
+    # mnemosyne-data-local PV is node-pinned to homelab02 and cannot schedule.
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 2Gi
+  storageClassName: local-path
+  volumeMode: Filesystem
