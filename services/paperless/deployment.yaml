@@ -15,6 +15,16 @@ spec:
       labels:
         app: paperless
     spec:
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: kubernetes.io/hostname
+                    operator: In
+                    values:
+                      - homelab02
+                      - homelab03
       containers:
       - name: paperless
         image: ghcr.io/paperless-ngx/paperless-ngx:latest
@@ -23,9 +33,12 @@ spec:
         - containerPort: 8000
         env:
         - name: PAPERLESS_REDIS
-          value: redis://paperless-redis.paperless.svc.cluster.local:6379
+          valueFrom:
+            secretKeyRef:
+              name: paperless-external
+              key: redis_url
         - name: PAPERLESS_DBHOST
-          value: paperless-db.paperless.svc.cluster.local
+          value: 192.168.10.111
         - name: PAPERLESS_DBNAME
           value: paperless
         - name: PAPERLESS_DBUSER
@@ -33,10 +46,12 @@ spec:
         - name: PAPERLESS_DBPASS
           valueFrom:
             secretKeyRef:
-              name: paperless-secrets
+              name: paperless-external
               key: postgres_password
         - name: PAPERLESS_DBPORT
           value: "5432"
+        - name: PAPERLESS_DBSSLMODE
+          value: require
         - name: PAPERLESS_URL
           value: https://documents.completeautomate.com
         - name: PAPERLESS_ALLOWED_HOSTS
