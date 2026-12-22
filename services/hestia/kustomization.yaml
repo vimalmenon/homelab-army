@@ -7,7 +7,6 @@ resources:
   - servicemonitor.yaml
   - ingress.yaml
   - rbac.yaml
-  - cronjob-sync.yaml
   - cronjob-suggest-next.yaml
   - cronjob-cleanup.yaml
   - configmap-story-classifier-script.yaml
