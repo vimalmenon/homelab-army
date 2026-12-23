@@ -2,8 +2,8 @@
 
 `vmpi05` (`192.168.10.111`) is the external PostgreSQL 15.20 + Valkey 9.2.2 data host
 (RevyOS / Debian sid, riscv64, 4 CPU / 15.8 GB RAM / 111 GB eMMC). It backs the
-`linkwarden`, `paperless`, and `infisical` application databases and the Mnemosyne
-backup mirror. See [handover](README.md), [backups](backups.md), and
+`linkwarden`, `paperless`, `infisical`, and `mnemosyne` application databases.
+See [handover](README.md), [backups](backups.md), and
 [restore drill](restore-drill.md) for the host build and verified restore procedure.
 
 ## At a glance
@@ -13,7 +13,7 @@ backup mirror. See [handover](README.md), [backups](backups.md), and
 | Host / IP | `vmpi05` / `192.168.10.111` |
 | PostgreSQL | 15.20 from `/opt/pg15`, port `5432`, TLS (`ssl=on`, `sslmode=require`), `max_connections=200` |
 | Valkey | `/usr/local/bin/valkey-server`, port `6379`, `appendonly yes`, `requirepass` in `/etc/data-host/credentials.env` |
-| Backups | nightly `pg_dumpall` 02:00 (`/srv/backups/pg/dump`), WAL archive `/srv/backups/pg/wal` (`archive_timeout=60`), restic 02:30 local `/srv/backups/restic` + S3 `completeautomate-media/backups/restic`, Mnemosyne NFS mirror `/srv/backups/mnemosyne` |
+| Backups | All four databases, including `mnemosyne`: nightly `pg_dumpall` 02:00 (`/srv/backups/pg/dump`), WAL archive `/srv/backups/pg/wal` (`archive_timeout=60`), restic 02:30 local `/srv/backups/restic` + S3 `completeautomate-media/backups/restic`. NFS mirror `/srv/backups/mnemosyne` is for legacy SQLite rollback only (CronJobs retired from kustomization, COM-11987). |
 | Verified RTO | **~88 s total / PostgreSQL restore 19 s** (COM-9980 drill) |
 | RPO | **24 h** for nightly dump; **WAL PITR ≤ 60 s** |
 | Monitoring | `postgres_exporter :9187`, `valkey (redis) exporter :9121`, `node_exporter :9100`, scrape from k3s nodes `.104/.106/.107` only (UFW) |
@@ -44,8 +44,9 @@ Do not reboot or re-image `vmpi05` until you have captured `journalctl`, `df -h`
 | Linkwarden | PostgreSQL `linkwarden` | Links/bookmarks unavailable until PostgreSQL is restored |
 | Paperless-ngx | PostgreSQL `paperless` | Paperless API/UI unavailable |
 | Infisical | PostgreSQL `infisical` | Secret API unavailable; pods with already-loaded env continue until restart, but new pods/secret reads fail |
+| Mnemosyne | PostgreSQL `mnemosyne` | Issue API/UI unavailable until PostgreSQL is restored |
 | Valkey consumers | Valkey `192.168.10.111:6379` | Any workload configured with `VALKEY_HOST=192.168.10.111` loses cache/session/queue state; AOF replay restores data after restart |
-| Mnemosyne backup mirror | NFS `/srv/backups/mnemosyne` | `microservices/mnemosyne-backup` mirrors fail (local PVC snapshot still exists) |
+| Mnemosyne backup mirror | NFS `/srv/backups/mnemosyne` | Legacy SQLite rollback mirror unavailable (local PVC snapshot still exists); CronJobs retired from kustomization (COM-11987) |
 | Data-host backups/monitoring | dump, restic, exporters | Backups stop; alerts `DataHostUnreachable` / `DataHostBackupAge` fire |
 
 ### Recovery targets
@@ -73,7 +74,7 @@ Do not reboot or re-image `vmpi05` until you have captured `journalctl`, `df -h`
      (`pg_dumpall --clean | gzip -9`).
    - For point-in-time recovery, restore the latest base backup and replay WAL from
      `/srv/backups/pg/wal` to the target timestamp (WAL archive `archive_timeout=60`).
-   - Verify databases (`linkwarden`, `paperless`, `infisical`), extensions
+   - Verify databases (`linkwarden`, `paperless`, `infisical`, `mnemosyne`), extensions
      (`vector`, `pg_stat_statements`, `pgcrypto`, `pg_trgm`), and TLS/SCRAM logins
      with `sslmode=require` from a hestia pod before reopening traffic.
 3. Restore Valkey by starting `valkey-server.service` with the existing
@@ -89,6 +90,79 @@ Do not reboot or re-image `vmpi05` until you have captured `journalctl`, `df -h`
    up, and Grafana dashboard showing fresh data. Run
    `python3 scripts/check_data_host_monitoring.py --live` from the monitoring side
    when available.
+
+## Restoring the mnemosyne database
+
+The nightly `/srv/backups/pg/dump/<date>.sql.gz` is a `pg_dumpall` backup of all
+four application databases (`linkwarden`, `paperless`, `infisical`, and
+`mnemosyne`). The WAL archive supports point-in-time recovery from a base
+backup. The `mnemosyne` database is owned by role `mnemosyne`. The in-cluster
+SQLite backup and restore-check CronJobs were retired from GitOps (COM-11987);
+their manifests are retained for SQLite rollback. Do not use SQLite backups to
+restore PostgreSQL.
+
+**Scratch restore on vmpi05:** Use local peer authentication as `postgres`.
+Keep writers quiesced from the dump through the comparison so live counts don't
+change. Run the parity check only after the scratch restore succeeds.
+
+```bash
+set -o pipefail
+sudo -n -u postgres /opt/pg15/bin/psql -h /var/run/postgresql -d postgres -v ON_ERROR_STOP=1 -c 'CREATE DATABASE mnemosyne_restore_check;' &&
+  sudo -n -u postgres /opt/pg15/bin/pg_dump -h /var/run/postgresql -d mnemosyne --no-owner --no-privileges |
+  sudo -n -u postgres /opt/pg15/bin/psql -h /var/run/postgresql -d mnemosyne_restore_check -X -v ON_ERROR_STOP=1
+```
+
+Compare the results for both databases, including the `issue-seq` value:
+
+```bash
+(
+  for db in mnemosyne mnemosyne_restore_check; do
+    printf '%s\n' "$db"
+    sudo -n -u postgres /opt/pg15/bin/psql -h /var/run/postgresql -d "$db" -X -v ON_ERROR_STOP=1 <<'SQL' || exit 1
+SELECT 'issues' AS item, count(*) AS value FROM issues
+UNION ALL SELECT 'issue_comments', count(*) FROM issue_comments
+UNION ALL SELECT 'issue_history', count(*) FROM issue_history
+UNION ALL SELECT 'issue_labels', count(*) FROM issue_labels
+UNION ALL SELECT 'seq', count(*) FROM seq
+UNION ALL SELECT id, value FROM seq WHERE id = 'issue-seq'
+UNION ALL SELECT 'users', count(*) FROM users
+ORDER BY item;
+SQL
+  done
+)
+```
+
+Drop the scratch database after the comparison:
+
+```bash
+sudo -n -u postgres /opt/pg15/bin/psql -h /var/run/postgresql -d postgres -c 'DROP DATABASE mnemosyne_restore_check;'
+```
+
+**Verified 2026-12-23 on vmpi05:** parity PASS from a 20,054,146-byte plain SQL
+dump. Both databases returned `issues=11042`, `issue_comments=3034`,
+`issue_history=45469`, `issue_labels=12509`, `seq=1`, `issue-seq=12134`, and
+`users=0`. Scratch database `mnemosyne_restore_check_com11987` was dropped and
+the temporary dump was removed.
+
+**Single-database restore:** Take a plain SQL snapshot with `pg_dump -Fp`.
+The `postgres` OS user must be able to write and read the dump at the chosen path.
+If `/root` is private, substitute a path in a `postgres`-owned `0700` directory
+in both commands instead of relaxing `/root` permissions.
+
+```bash
+sudo -n -u postgres /opt/pg15/bin/pg_dump -h /var/run/postgresql -d mnemosyne -Fp -f /root/mnemosyne.sql
+```
+
+Before restoring into live `mnemosyne`, quiesce writers, preserve a copy of the
+current database, and prepare an empty `mnemosyne` database owned by `mnemosyne`.
+Verify the restore before reopening traffic.
+
+```bash
+sudo -n -u postgres /opt/pg15/bin/psql -h /var/run/postgresql -d mnemosyne -X -v ON_ERROR_STOP=1 -f /root/mnemosyne.sql
+```
+
+For full-host recovery, follow [the restore drill](restore-drill.md) to load the
+nightly `pg_dumpall` dump into a fresh PostgreSQL 15.20 instance.
 
 ## Disk growth
 
@@ -147,8 +221,8 @@ K8s secret shapes are in [kubernetes-secrets.example.yaml](kubernetes-secrets.ex
 1. **PostgreSQL application/superuser role:** connect locally as postgres via peer
    (`sudo -u postgres /opt/pg15/bin/psql -h /var/run/postgresql -d postgres`), run
    `ALTER ROLE <role> PASSWORD '<new>';` for `linkwarden`, `paperless`,
-   `infisical`, or `postgres`, update `credentials.env`, and update Infisical +
-   the Kubernetes secret + rollout/restart the consuming workload. Verify old
+   `infisical`, `mnemosyne`, or `postgres`, update `credentials.env`, and update
+   Infisical + the Kubernetes secret + rollout/restart the consuming workload. Verify old
    password fails and new `sslmode=require` connection succeeds.
 2. **Monitoring role (`datahost_exporter`):** rotate with
    `ALTER ROLE datahost_exporter PASSWORD '<new>'`, update the

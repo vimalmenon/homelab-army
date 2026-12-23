@@ -1,6 +1,8 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 
+# COM-11987 retired the SQLite backup/restore-check CronJobs from GitOps: vmpi05
+# covers PostgreSQL with nightly pg_dumpall + WAL. Manifests remain here for SQLite rollback.
 resources:
   - deployment.yaml
   - service.yaml
@@ -9,8 +11,6 @@ resources:
   - pvc-local2.yaml
   - ingress.yaml
   - pvc-backups.yaml
-  - cronjob-backup.yaml
-  - cronjob-restore-check.yaml
 
 images:
   - name: ghcr.io/vimalmenon/micro-army/mnemosyne
