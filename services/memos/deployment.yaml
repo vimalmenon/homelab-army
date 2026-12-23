@@ -19,13 +19,14 @@ spec:
       - name: memos
         image: ghcr.io/usememos/memos:latest
         imagePullPolicy: Always
+        args:
+        - --port
+        - "5230"
         ports:
         - containerPort: 5230
         env:
         - name: MEMOS_MODE
           value: "prod"
-        - name: MEMOS_PORT
-          value: "5230"
         volumeMounts:
         - name: data
           mountPath: /var/opt/memos
