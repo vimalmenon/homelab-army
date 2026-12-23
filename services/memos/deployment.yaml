@@ -24,6 +24,8 @@ spec:
         env:
         - name: MEMOS_MODE
           value: "prod"
+        - name: MEMOS_PORT
+          value: "5230"
         volumeMounts:
         - name: data
           mountPath: /var/opt/memos
