@@ -21,6 +21,7 @@ resources:
   - cronjob-daily-digest.yaml
   - cronjob-health-alert-check.yaml
   - cronjob-story-finisher.yaml
+  - cronjob-code-analysis-sweep.yaml
   - cronjob-ai-po-digest.yaml
   - cronjob-weight-check-reminder.yaml
   - cronjob-weekly-backup-check.yaml
