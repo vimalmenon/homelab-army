@@ -5,7 +5,7 @@ metadata:
   namespace: authelia
 spec:
   progressDeadlineSeconds: 600
-  replicas: 1
+  replicas: 2
   revisionHistoryLimit: 10
   selector:
     matchLabels:
@@ -28,6 +28,7 @@ spec:
                   - key: kubernetes.io/hostname
                     operator: In
                     values:
+                      - homelab01
                       - homelab02
                       - homelab03
       containers:
@@ -122,7 +123,7 @@ spec:
             app: authelia
         maxSkew: 1
         topologyKey: kubernetes.io/hostname
-        whenUnsatisfiable: DoNotSchedule
+        whenUnsatisfiable: ScheduleAnyway
       volumes:
       - configMap:
           defaultMode: 420
