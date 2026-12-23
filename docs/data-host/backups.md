@@ -23,11 +23,20 @@ On `vmpi05` (`192.168.10.111`), PostgreSQL has `archive_mode=on` and `archive_ti
 
 Host backup credentials (AWS credentials and `RESTIC_PASSWORD`) are stored in `/etc/data-host/backup.env`, owned by `root:root` with mode `0600`. Infisical provisioning is pending. Never commit credential values.
 
-## Mnemosyne NFS mirror
+## Legacy Mnemosyne SQLite NFS mirror (rollback only)
 
-`microservices/mnemosyne-backup` still runs at `0 3 * * *` (`Asia/Hong_Kong`) and writes its SQLite snapshot to its existing PVC at `/data/backups`. It also mirrors that snapshot to the NFS export mounted at `/data/datahost`. The host directory `/srv/backups/mnemosyne` is owned by UID/GID `1000`. The export is read-write only for the cluster nodes `192.168.10.104`, `192.168.10.106`, and `192.168.10.107`; UFW allows `2049/tcp` only from those three nodes.
+Mnemosyne now runs PostgreSQL on `vmpi05`; the host's nightly `pg_dumpall` and
+WAL archiving cover the `mnemosyne` database. COM-11987 retired
+`microservices/mnemosyne-backup` and `microservices/mnemosyne-restore-check`
+from [`services/mnemosyne/kustomization.yaml`](../../services/mnemosyne/kustomization.yaml).
+Argo CD prunes both CronJobs on sync so they no longer run on a schedule. The
+manifests, PVCs, and NFS mirror are retained only for the SQLite rollback window.
 
-The job logs the local snapshot path and the verified mirror path, size, and SHA-256. It exits non-zero if the mount is absent, the new snapshot is smaller than the previous mirrored snapshot, or the copy's size or SHA-256 differs from the source.
+The legacy job read SQLite at `/data`, wrote snapshots to the backup PVC at
+`/data/backups`, and mirrored them to the NFS mount at `/data/datahost`. The
+host export `/srv/backups/mnemosyne` is owned by UID/GID `1000` and is read-write
+only for `192.168.10.104`, `192.168.10.106`, and `192.168.10.107`; UFW allows
+`2049/tcp` only from those three nodes.
 
 ## Unchanged cluster jobs
 
@@ -40,7 +49,7 @@ Both jobs run in the `backups` namespace with `RETENTION_DAYS=30` and use the sa
 
 ## Failure visibility
 
-Inspect the Jobs created by the CronJobs for `Failed` status. The existing `kube_job_status_failed{namespace="backups", job_name=~".*homelab-backup.*"}` alert is unchanged; it does not cover the Mnemosyne job in `microservices`.
+Inspect the Jobs created by the CronJobs for `Failed` status. The existing `kube_job_status_failed{namespace="backups", job_name=~".*homelab-backup.*"}` alert is unchanged; it did not cover the legacy Mnemosyne SQLite jobs, which are now retired from GitOps.
 
 On the host, backup services exit non-zero on failure. Use `systemctl --failed` to find failed units and journald to inspect their logs.
 
