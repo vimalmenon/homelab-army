@@ -6,10 +6,10 @@ metadata:
   labels:
     app: mnemosyne
 spec:
-  replicas: 1
-  # Recreate is required for the single-writer SQLite database.
+  replicas: 2
+  # Postgres-backed storage is shared; rolling updates keep the Service available.
   strategy:
-    type: Recreate
+    type: RollingUpdate
   selector:
     matchLabels:
       app: mnemosyne
@@ -23,6 +23,13 @@ spec:
         runAsUser: 1000
         runAsGroup: 1000
         fsGroup: 1000
+      topologySpreadConstraints:
+      - maxSkew: 1
+        topologyKey: kubernetes.io/hostname
+        whenUnsatisfiable: ScheduleAnyway
+        labelSelector:
+          matchLabels:
+            app: mnemosyne
       affinity:
         nodeAffinity:
           requiredDuringSchedulingIgnoredDuringExecution:
@@ -44,6 +51,13 @@ spec:
         env:
         - name: MNEMOSYNE_DB_PATH
           value: /data/mnemosyne.db
+        - name: MNEMOSYNE_STORE_BACKEND
+          value: postgres
+        - name: MNEMOSYNE_DATABASE_URL
+          valueFrom:
+            secretKeyRef:
+              name: mnemosyne-secrets
+              key: database_url
         - name: SERVICE_PORT
           value: '8000'
         - name: API_KEY
@@ -56,9 +70,6 @@ spec:
             secretKeyRef:
               name: mnemosyne-secrets
               key: qa_api_key
-        volumeMounts:
-        - name: data
-          mountPath: /data
         livenessProbe:
           httpGet:
             path: /livez
@@ -78,10 +89,10 @@ spec:
           # tolerance for I/O bursts so one slow answer does not drop the
           # Service's only endpoint.
           failureThreshold: 6
-        # Schema init is fast; this provides headroom during startup.
+        # Schema init / startup can take a moment in Postgres mode.
         startupProbe:
           httpGet:
-            path: /readyz
+            path: /health
             port: 8000
           initialDelaySeconds: 3
           periodSeconds: 5
@@ -94,7 +105,3 @@ spec:
           limits:
             cpu: 1000m
             memory: 1Gi
-      volumes:
-      - name: data
-        persistentVolumeClaim:
-          claimName: mnemosyne-data-local2
