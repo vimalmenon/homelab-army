@@ -1,0 +1,52 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: memos
+  namespace: memos
+  labels:
+    app: memos
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: memos
+  template:
+    metadata:
+      labels:
+        app: memos
+    spec:
+      containers:
+      - name: memos
+        image: ghcr.io/usememos/memos:latest
+        imagePullPolicy: Always
+        ports:
+        - containerPort: 5230
+        env:
+        - name: MEMOS_MODE
+          value: "prod"
+        volumeMounts:
+        - name: data
+          mountPath: /var/opt/memos
+        livenessProbe:
+          httpGet:
+            path: /
+            port: 5230
+          initialDelaySeconds: 30
+          periodSeconds: 30
+        readinessProbe:
+          httpGet:
+            path: /
+            port: 5230
+          initialDelaySeconds: 10
+          periodSeconds: 10
+        resources:
+          requests:
+            cpu: 50m
+            memory: 128Mi
+          limits:
+            cpu: 500m
+            memory: 512Mi
+      volumes:
+      - name: data
+        persistentVolumeClaim:
+          claimName: memos-data
