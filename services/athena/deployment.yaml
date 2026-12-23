@@ -6,7 +6,7 @@ metadata:
   labels:
     app: athena
 spec:
-  replicas: 1
+  replicas: 2
   selector:
     matchLabels:
       app: athena
@@ -15,6 +15,13 @@ spec:
       labels:
         app: athena
     spec:
+      topologySpreadConstraints:
+      - maxSkew: 1
+        topologyKey: kubernetes.io/hostname
+        whenUnsatisfiable: ScheduleAnyway
+        labelSelector:
+          matchLabels:
+            app: athena
       containers:
       - name: athena
         image: ghcr.io/vimalmenon/micro-army/athena

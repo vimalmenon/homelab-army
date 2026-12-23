@@ -6,7 +6,7 @@ metadata:
   labels:
     app: horae
 spec:
-  replicas: 1
+  replicas: 2
   selector:
     matchLabels:
       app: horae
@@ -15,6 +15,13 @@ spec:
       labels:
         app: horae
     spec:
+      topologySpreadConstraints:
+      - maxSkew: 1
+        topologyKey: kubernetes.io/hostname
+        whenUnsatisfiable: ScheduleAnyway
+        labelSelector:
+          matchLabels:
+            app: horae
       containers:
       - name: horae
         image: ghcr.io/vimalmenon/micro-army/horae

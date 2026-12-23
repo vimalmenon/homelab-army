@@ -6,7 +6,7 @@ metadata:
   labels:
     app: argus
 spec:
-  replicas: 1
+  replicas: 2
   selector:
     matchLabels:
       app: argus
@@ -15,6 +15,13 @@ spec:
       labels:
         app: argus
     spec:
+      topologySpreadConstraints:
+      - maxSkew: 1
+        topologyKey: kubernetes.io/hostname
+        whenUnsatisfiable: ScheduleAnyway
+        labelSelector:
+          matchLabels:
+            app: argus
       serviceAccountName: argus
       containers:
       - name: argus

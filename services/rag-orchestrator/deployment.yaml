@@ -6,7 +6,7 @@ metadata:
   labels:
     app: rag-orchestrator
 spec:
-  replicas: 1
+  replicas: 2
   selector:
     matchLabels:
       app: rag-orchestrator
@@ -15,6 +15,13 @@ spec:
       labels:
         app: rag-orchestrator
     spec:
+      topologySpreadConstraints:
+      - maxSkew: 1
+        topologyKey: kubernetes.io/hostname
+        whenUnsatisfiable: ScheduleAnyway
+        labelSelector:
+          matchLabels:
+            app: rag-orchestrator
       containers:
       - name: rag-orchestrator
         image: ghcr.io/vimalmenon/micro-army/rag-orchestrator:latest

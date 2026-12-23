@@ -4,7 +4,7 @@ metadata:
   name: helios
   namespace: microservices
 spec:
-  replicas: 1
+  replicas: 2
   selector:
     matchLabels:
       app: helios
@@ -13,6 +13,13 @@ spec:
       labels:
         app: helios
     spec:
+      topologySpreadConstraints:
+      - maxSkew: 1
+        topologyKey: kubernetes.io/hostname
+        whenUnsatisfiable: ScheduleAnyway
+        labelSelector:
+          matchLabels:
+            app: helios
       containers:
         - name: helios
           image: ghcr.io/vimalmenon/micro-army/helios

@@ -6,7 +6,7 @@ metadata:
   labels:
     app: angelos
 spec:
-  replicas: 1
+  replicas: 2
   selector:
     matchLabels:
       app: angelos
@@ -15,6 +15,13 @@ spec:
       labels:
         app: angelos
     spec:
+      topologySpreadConstraints:
+      - maxSkew: 1
+        topologyKey: kubernetes.io/hostname
+        whenUnsatisfiable: ScheduleAnyway
+        labelSelector:
+          matchLabels:
+            app: angelos
       containers:
       - name: angelos
         image: ghcr.io/vimalmenon/micro-army/angelos

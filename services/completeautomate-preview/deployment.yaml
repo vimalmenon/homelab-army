@@ -4,7 +4,7 @@ metadata:
   name: completeautomate-preview
   namespace: microservices
 spec:
-  replicas: 1
+  replicas: 2
   selector:
     matchLabels:
       app: completeautomate-preview
@@ -13,6 +13,13 @@ spec:
       labels:
         app: completeautomate-preview
     spec:
+      topologySpreadConstraints:
+      - maxSkew: 1
+        topologyKey: kubernetes.io/hostname
+        whenUnsatisfiable: ScheduleAnyway
+        labelSelector:
+          matchLabels:
+            app: completeautomate-preview
       containers:
         - name: completeautomate-preview
           image: ghcr.io/vimalmenon/web-completeautomate-preview

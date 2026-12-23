@@ -6,7 +6,7 @@ metadata:
   labels:
     app: sophia
 spec:
-  replicas: 1
+  replicas: 2
   selector:
     matchLabels:
       app: sophia
@@ -15,6 +15,13 @@ spec:
       labels:
         app: sophia
     spec:
+      topologySpreadConstraints:
+      - maxSkew: 1
+        topologyKey: kubernetes.io/hostname
+        whenUnsatisfiable: ScheduleAnyway
+        labelSelector:
+          matchLabels:
+            app: sophia
       containers:
       - name: sophia
         image: ghcr.io/vimalmenon/micro-army/sophia:08afb5d

@@ -6,7 +6,7 @@ metadata:
   labels:
     app: clio
 spec:
-  replicas: 1
+  replicas: 2
   selector:
     matchLabels:
       app: clio
@@ -15,6 +15,13 @@ spec:
       labels:
         app: clio
     spec:
+      topologySpreadConstraints:
+      - maxSkew: 1
+        topologyKey: kubernetes.io/hostname
+        whenUnsatisfiable: ScheduleAnyway
+        labelSelector:
+          matchLabels:
+            app: clio
       containers:
       - name: clio
         image: ghcr.io/vimalmenon/micro-army/clio

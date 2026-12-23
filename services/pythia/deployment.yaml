@@ -4,7 +4,7 @@ metadata:
   name: pythia-api
   namespace: microservices
 spec:
-  replicas: 1
+  replicas: 2
   selector:
     matchLabels:
       app: pythia-api
@@ -13,6 +13,13 @@ spec:
       labels:
         app: pythia-api
     spec:
+      topologySpreadConstraints:
+      - maxSkew: 1
+        topologyKey: kubernetes.io/hostname
+        whenUnsatisfiable: ScheduleAnyway
+        labelSelector:
+          matchLabels:
+            app: pythia-api
       containers:
       - name: pythia-api
         image: ghcr.io/vimalmenon/micro-army/pythia

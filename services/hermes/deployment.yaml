@@ -6,7 +6,7 @@ metadata:
   labels:
     app: hermes
 spec:
-  replicas: 1
+  replicas: 2
   selector:
     matchLabels:
       app: hermes
@@ -15,6 +15,13 @@ spec:
       labels:
         app: hermes
     spec:
+      topologySpreadConstraints:
+      - maxSkew: 1
+        topologyKey: kubernetes.io/hostname
+        whenUnsatisfiable: ScheduleAnyway
+        labelSelector:
+          matchLabels:
+            app: hermes
       containers:
       - name: hermes
         image: ghcr.io/vimalmenon/micro-army/hermes
