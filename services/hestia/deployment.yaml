@@ -39,7 +39,7 @@ spec:
           mountPath: /repos
       containers:
       - name: hestia
-        image: ghcr.io/vimalmenon/micro-army/hestia:d4e2c2b
+        image: ghcr.io/vimalmenon/micro-army/hestia:3c1f634
         imagePullPolicy: Always
         ports:
         - containerPort: 8000
