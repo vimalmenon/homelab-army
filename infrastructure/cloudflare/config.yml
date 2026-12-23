@@ -16,8 +16,6 @@ ingress:
     service: http://192.168.10.200
   - hostname: hestia.completeautomate.com
     service: http://192.168.10.200
-  - hostname: home.completeautomate.com
-    service: http://192.168.10.200
   - hostname: messages.completeautomate.com
     service: http://192.168.10.200
   - hostname: n8n.completeautomate.com
@@ -37,5 +35,9 @@ ingress:
   - hostname: vault.completeautomate.com
     service: http://192.168.10.200
   - hostname: wiki.completeautomate.com
+    service: http://192.168.10.200
+  - hostname: home.completeautomate.com
+    service: http://192.168.10.200
+  - hostname: memos.completeautomate.com
     service: http://192.168.10.200
   - service: http_status:404
