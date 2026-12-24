@@ -53,6 +53,8 @@ spec:
           value: http://pythia.microservices.svc.cluster.local:8000
         - name: RAG_SVC_URL
           value: http://rag-orchestrator.microservices.svc.cluster.local:8000
+        - name: RAG_ORCHESTRATOR_ENABLED
+          value: "true"
         - name: API_KEY
           valueFrom:
             secretKeyRef:
