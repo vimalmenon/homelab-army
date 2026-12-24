@@ -14,6 +14,7 @@ resources:
   - clio.yaml
   - cluster-issuer.yaml
   - completeautomate-preview.yaml
+  - coredns-metrics.yaml
   - data-host-monitoring.yaml
   - grafana-stack.yaml
   - helios.yaml

@@ -104,6 +104,8 @@ spec:
           enabled: true
 
         kube-state-metrics:
+          service:
+            type: LoadBalancer
           resources:
             limits:
               cpu: 200m
