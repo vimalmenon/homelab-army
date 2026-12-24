@@ -39,7 +39,6 @@ resources:
   - secrets.yaml
   - semaphore.yaml
   - slides.yaml
-  - sophia.yaml
   - uptime-kuma.yaml
   - vaultwarden.yaml
   - wildcard-cert.yaml
