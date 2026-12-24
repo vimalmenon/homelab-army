@@ -310,6 +310,174 @@ data:
               "refId": "C"
             }
           ]
+        },
+        {
+          "id": 12,
+          "type": "timeseries",
+          "title": "PostgreSQL Cache Hit Ratio",
+          "description": "Percentage of disk page requests satisfied from buffer cache. Higher is better (target >95%).",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "gridPos": { "h": 8, "w": 12, "x": 0, "y": 30 },
+          "fieldConfig": { "defaults": { "unit": "percent", "min": 0, "max": 100 }, "overrides": [] },
+          "options": { "legend": { "displayMode": "list", "placement": "bottom" }, "tooltip": { "mode": "multi" } },
+          "targets": [
+            {
+              "datasource": { "type": "prometheus", "uid": "prometheus" },
+              "expr": "sum(pg_stat_database_blks_hit{instance=\"192.168.10.111:9187\"}) / (sum(pg_stat_database_blks_hit{instance=\"192.168.10.111:9187\"}) + sum(pg_stat_database_blks_read{instance=\"192.168.10.111:9187\"})) * 100",
+              "legendFormat": "Cache Hit Ratio %",
+              "refId": "A"
+            }
+          ]
+        },
+        {
+          "id": 13,
+          "type": "timeseries",
+          "title": "PostgreSQL Transaction Rates",
+          "description": "Commit and rollback rates per second. High rollback ratio indicates application issues.",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "gridPos": { "h": 8, "w": 12, "x": 12, "y": 30 },
+          "fieldConfig": { "defaults": { "unit": "ops" }, "overrides": [] },
+          "options": { "legend": { "displayMode": "list", "placement": "bottom" }, "tooltip": { "mode": "multi" } },
+          "targets": [
+            {
+              "datasource": { "type": "prometheus", "uid": "prometheus" },
+              "expr": "rate(pg_stat_database_xact_commit{instance=\"192.168.10.111:9187\"}[5m])",
+              "legendFormat": "Commits/s",
+              "refId": "A"
+            },
+            {
+              "datasource": { "type": "prometheus", "uid": "prometheus" },
+              "expr": "rate(pg_stat_database_xact_rollback{instance=\"192.168.10.111:9187\"}[5m])",
+              "legendFormat": "Rollbacks/s",
+              "refId": "B"
+            }
+          ]
+        },
+        {
+          "id": 14,
+          "type": "timeseries",
+          "title": "Valkey Keyspace Hit Ratio",
+          "description": "Percentage of keyspace requests satisfied from cache. Higher is better (target >90%).",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "gridPos": { "h": 8, "w": 12, "x": 0, "y": 38 },
+          "fieldConfig": { "defaults": { "unit": "percent", "min": 0, "max": 100 }, "overrides": [] },
+          "options": { "legend": { "displayMode": "list", "placement": "bottom" }, "tooltip": { "mode": "multi" } },
+          "targets": [
+            {
+              "datasource": { "type": "prometheus", "uid": "prometheus" },
+              "expr": "rate(redis_keyspace_hits_total{instance=\"192.168.10.111:9121\"}[5m]) / (rate(redis_keyspace_hits_total{instance=\"192.168.10.111:9121\"}[5m]) + rate(redis_keyspace_misses_total{instance=\"192.168.10.111:9121\"}[5m])) * 100",
+              "legendFormat": "Hit Ratio %",
+              "refId": "A"
+            }
+          ]
+        },
+        {
+          "id": 15,
+          "type": "stat",
+          "title": "Valkey Memory Used",
+          "description": "Current memory used by Valkey. No max_memory configured.",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "gridPos": { "h": 8, "w": 12, "x": 12, "y": 38 },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "bytes"
+            },
+            "overrides": []
+          },
+          "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "colorMode": "value", "graphMode": "area", "textMode": "value" },
+          "targets": [
+            {
+              "datasource": { "type": "prometheus", "uid": "prometheus" },
+              "expr": "redis_memory_used_bytes{instance=\"192.168.10.111:9121\"}",
+              "legendFormat": "Memory %",
+              "refId": "A"
+            }
+          ]
+        },
+        {
+          "id": 16,
+          "type": "timeseries",
+          "title": "Disk I/O Throughput",
+          "description": "Read and write throughput per device from node_exporter.",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "gridPos": { "h": 8, "w": 12, "x": 0, "y": 46 },
+          "fieldConfig": { "defaults": { "unit": "Bps" }, "overrides": [] },
+          "options": { "legend": { "displayMode": "list", "placement": "bottom" }, "tooltip": { "mode": "multi" } },
+          "targets": [
+            {
+              "datasource": { "type": "prometheus", "uid": "prometheus" },
+              "expr": "rate(node_disk_read_bytes_total{instance=\"192.168.10.111:9100\"}[5m])",
+              "legendFormat": "Read {{device}}",
+              "refId": "A"
+            },
+            {
+              "datasource": { "type": "prometheus", "uid": "prometheus" },
+              "expr": "rate(node_disk_written_bytes_total{instance=\"192.168.10.111:9100\"}[5m])",
+              "legendFormat": "Write {{device}}",
+              "refId": "B"
+            }
+          ]
+        },
+        {
+          "id": 17,
+          "type": "stat",
+          "title": "PostgreSQL Deadlocks",
+          "description": "Total number of deadlocks detected. Should be zero.",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "gridPos": { "h": 4, "w": 6, "x": 12, "y": 46 },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  { "color": "green", "value": null },
+                  { "color": "red", "value": 1 }
+                ]
+              }
+            },
+            "overrides": []
+          },
+          "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "colorMode": "value", "graphMode": "none", "textMode": "value" },
+          "targets": [
+            {
+              "datasource": { "type": "prometheus", "uid": "prometheus" },
+              "expr": "sum(pg_stat_database_deadlocks{instance=\"192.168.10.111:9187\"})",
+              "legendFormat": "Deadlocks",
+              "refId": "A"
+            }
+          ]
+        },
+        {
+          "id": 18,
+          "type": "stat",
+          "title": "APT Updates Pending",
+          "description": "Number of pending package updates. Indicates if system needs patching.",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "gridPos": { "h": 4, "w": 6, "x": 18, "y": 46 },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  { "color": "green", "value": null },
+                  { "color": "yellow", "value": 1 },
+                  { "color": "orange", "value": 10 }
+                ]
+              }
+            },
+            "overrides": []
+          },
+          "options": { "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "colorMode": "value", "graphMode": "none", "textMode": "value" },
+          "targets": [
+            {
+              "datasource": { "type": "prometheus", "uid": "prometheus" },
+              "expr": "apt_upgrades_pending{instance=\"192.168.10.111:9100\"}",
+              "legendFormat": "Updates",
+              "refId": "A"
+            }
+          ]
         }
       ]
     }
