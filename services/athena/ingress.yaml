@@ -2,7 +2,7 @@ apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
   name: wiki
-  namespace: microservices
+  namespace: athena
   annotations:
     traefik.ingress.kubernetes.io/router.entrypoints: web,websecure
     # Both middlewares: add-https forces the TLS redirect, forwardauth puts the
