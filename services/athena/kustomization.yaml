@@ -11,4 +11,4 @@ resources:
 
 images:
   - name: ghcr.io/vimalmenon/micro-army/athena
-    newTag: "8531308"
+    newTag: "31d057e"
