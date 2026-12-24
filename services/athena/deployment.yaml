@@ -2,7 +2,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: athena
-  namespace: microservices
+  namespace: athena
   labels:
     app: athena
 spec:
@@ -65,3 +65,10 @@ spec:
           limits:
             cpu: 300m
             memory: 256Mi
+        volumeMounts:
+        - name: data
+          mountPath: /data
+      volumes:
+      - name: data
+        persistentVolumeClaim:
+          claimName: athena-data

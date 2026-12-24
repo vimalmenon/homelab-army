@@ -2,7 +2,7 @@ apiVersion: monitoring.coreos.com/v1
 kind: ServiceMonitor
 metadata:
   name: athena
-  namespace: microservices
+  namespace: athena
   labels:
     release: prometheus
 spec:
@@ -15,4 +15,4 @@ spec:
     interval: 30s
   namespaceSelector:
     matchNames:
-    - microservices
+    - athena

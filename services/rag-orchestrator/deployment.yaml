@@ -31,7 +31,7 @@ spec:
           protocol: TCP
         env:
         - name: ATHENA_SVC_URL
-          value: http://athena.microservices.svc.cluster.local:8000
+          value: http://athena.athena.svc.cluster.local:8000
         - name: PYTHIA_SVC_URL
           value: http://pythia.microservices.svc.cluster.local:8000
         - name: CLIO_SVC_URL
