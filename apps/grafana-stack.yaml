@@ -118,15 +118,24 @@ spec:
           enabled: true
 
         prometheus-node-exporter:
+          extraArgs:
+            - --web.listen-address=:9101
+          service:
+            port: 9101
+            targetPort: 9101
           livenessProbe:
             failureThreshold: 3
             httpGet:
               httpHeaders: []
               scheme: http
+              port: 9101
             initialDelaySeconds: 0
             periodSeconds: 10
             successThreshold: 1
             timeoutSeconds: 5
+          readinessProbe:
+            httpGet:
+              port: 9101
 
         alertmanager:
           enabled: false
