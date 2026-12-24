@@ -1,0 +1,15 @@
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: notifications
+  namespace: microservices
+  labels:
+    release: prometheus
+spec:
+  selector:
+    matchLabels:
+      app: notifications
+  endpoints:
+  - port: 8000
+    path: /metrics
+    interval: 30s

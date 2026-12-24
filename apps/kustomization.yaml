@@ -28,6 +28,7 @@ resources:
   - metallb.yaml
   - mnemosyne.yaml
   - n8n.yaml
+  - notifications.yaml
   - netalertx.yaml
   - network-policies.yaml
   - nfs-provisioner.yaml
