@@ -1,0 +1,120 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: dashboard-traefik
+  namespace: monitoring
+  labels:
+    grafana_dashboard: "1"
+data:
+  traefik.json: |
+    {
+      "id": null,
+      "uid": "traefik-ingress",
+      "title": "Traefik",
+      "description": "Traefik ingress controller: request rates, latency, bandwidth, connections, TLS cert expiry.",
+      "tags": ["traefik", "ingress", "infrastructure"],
+      "timezone": "browser",
+      "schemaVersion": 39,
+      "version": 1,
+      "refresh": "30s",
+      "time": {"from": "now-6h", "to": "now"},
+      "panels": [
+        {
+          "id": 1,
+          "type": "stat",
+          "title": "Traefik Up",
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "gridPos": {"h": 4, "w": 4, "x": 0, "y": 0},
+          "fieldConfig": {"defaults": {"thresholds": {"steps": [{"color": "red", "value": null}, {"color": "green", "value": 1}]}}},
+          "targets": [{"expr": "up{job=\"traefik\"}", "legendFormat": "{{instance}}", "refId": "A"}]
+        },
+        {
+          "id": 2,
+          "type": "stat",
+          "title": "Total Requests (1h)",
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "gridPos": {"h": 4, "w": 5, "x": 4, "y": 0},
+          "targets": [{"expr": "sum(increase(traefik_entrypoint_requests_total[1h]))", "legendFormat": "requests", "refId": "A"}]
+        },
+        {
+          "id": 3,
+          "type": "stat",
+          "title": "Open Connections",
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "gridPos": {"h": 4, "w": 5, "x": 9, "y": 0},
+          "targets": [{"expr": "sum(traefik_open_connections)", "legendFormat": "connections", "refId": "A"}]
+        },
+        {
+          "id": 4,
+          "type": "stat",
+          "title": "TLS Cert Expiry (days)",
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "gridPos": {"h": 4, "w": 5, "x": 14, "y": 0},
+          "fieldConfig": {"defaults": {"unit": "d", "thresholds": {"steps": [{"color": "red", "value": null}, {"color": "yellow", "value": 14}, {"color": "green", "value": 30}]}}},
+          "targets": [{"expr": "min((traefik_tls_certs_not_after - time()) / 86400)", "legendFormat": "days", "refId": "A"}]
+        },
+        {
+          "id": 5,
+          "type": "stat",
+          "title": "Config Reload OK",
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "gridPos": {"h": 4, "w": 5, "x": 19, "y": 0},
+          "fieldConfig": {"defaults": {"thresholds": {"steps": [{"color": "red", "value": null}, {"color": "green", "value": 1}]}}},
+          "targets": [{"expr": "traefik_config_last_reload_success", "legendFormat": "success", "refId": "A"}]
+        },
+        {
+          "id": 10,
+          "type": "timeseries",
+          "title": "Request Rate by Entrypoint",
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "gridPos": {"h": 8, "w": 12, "x": 0, "y": 4},
+          "targets": [{"expr": "sum by (entrypoint) (rate(traefik_entrypoint_requests_total[5m]))", "legendFormat": "{{entrypoint}}", "refId": "A"}]
+        },
+        {
+          "id": 11,
+          "type": "timeseries",
+          "title": "Request Rate by Service",
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "gridPos": {"h": 8, "w": 12, "x": 12, "y": 4},
+          "targets": [{"expr": "sum by (service) (rate(traefik_service_requests_total[5m]))", "legendFormat": "{{service}}", "refId": "A"}]
+        },
+        {
+          "id": 12,
+          "type": "timeseries",
+          "title": "Request Duration p95 by Service",
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "gridPos": {"h": 8, "w": 12, "x": 0, "y": 12},
+          "fieldConfig": {"defaults": {"unit": "s"}},
+          "targets": [{"expr": "histogram_quantile(0.95, sum by (service, le) (rate(traefik_service_request_duration_seconds_bucket[5m])))", "legendFormat": "{{service}}", "refId": "A"}]
+        },
+        {
+          "id": 13,
+          "type": "timeseries",
+          "title": "Request Duration p95 by Entrypoint",
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "gridPos": {"h": 8, "w": 12, "x": 12, "y": 12},
+          "fieldConfig": {"defaults": {"unit": "s"}},
+          "targets": [{"expr": "histogram_quantile(0.95, sum by (entrypoint, le) (rate(traefik_entrypoint_request_duration_seconds_bucket[5m])))", "legendFormat": "{{entrypoint}}", "refId": "A"}]
+        },
+        {
+          "id": 14,
+          "type": "timeseries",
+          "title": "Bandwidth (entrypoint)",
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "gridPos": {"h": 8, "w": 12, "x": 0, "y": 20},
+          "fieldConfig": {"defaults": {"unit": "Bps"}},
+          "targets": [
+            {"expr": "sum by (entrypoint) (rate(traefik_entrypoint_requests_bytes_total[5m]))", "legendFormat": "in {{entrypoint}}", "refId": "A"},
+            {"expr": "sum by (entrypoint) (rate(traefik_entrypoint_responses_bytes_total[5m]))", "legendFormat": "out {{entrypoint}}", "refId": "B"}
+          ]
+        },
+        {
+          "id": 15,
+          "type": "timeseries",
+          "title": "Open Connections Over Time",
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "gridPos": {"h": 8, "w": 12, "x": 12, "y": 20},
+          "targets": [{"expr": "sum by (entrypoint) (traefik_open_connections)", "legendFormat": "{{entrypoint}}", "refId": "A"}]
+        }
+      ]
+    }
