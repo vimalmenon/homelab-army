@@ -13,6 +13,7 @@ resources:
   - cronjob-story-classifier.yaml
   - cronjob-scope-drift.yaml
   - cronjob-ux-story-generator.yaml
+  - cronjob-ux-designer.yaml
   - cronjob-site-review-home.yaml
   - cronjob-site-review-vimalmenon.yaml
   - cronjob-oracle-parameter-review.yaml
