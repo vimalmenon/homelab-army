@@ -1,0 +1,50 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: ux-designer
+  namespace: microservices
+  labels:
+    app: hestia-ux-designer
+spec:
+  # 3-hourly UX designer review (COM-16).
+  schedule: "0 */3 * * *"
+  timeZone: "Asia/Hong_Kong"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 2
+  startingDeadlineSeconds: 300
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      ttlSecondsAfterFinished: 600
+      template:
+        metadata:
+          labels:
+            app: hestia-ux-designer
+        spec:
+          restartPolicy: Never
+          containers:
+            - name: dispatch
+              image: curlimages/curl:8.9.1
+              imagePullPolicy: IfNotPresent
+              command:
+                - /bin/sh
+                - -c
+                - |
+                  set -e
+                  curl -sf --retry 5 --retry-delay 3 --retry-connrefused -X POST \
+                    -H "X-API-Key: ${HESTIA_API_KEY}" \
+                    http://hestia.microservices.svc.cluster.local:8000/api/v1/internal/ux-designer
+              env:
+                - name: HESTIA_API_KEY
+                  valueFrom:
+                    secretKeyRef:
+                      name: hestia-secrets
+                      key: api_key
+              resources:
+                requests:
+                  cpu: 10m
+                  memory: 16Mi
+                limits:
+                  cpu: 100m
+                  memory: 64Mi
