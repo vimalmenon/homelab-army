@@ -12,4 +12,4 @@ resources:
 # There is no moving tag; rollback is a one-line newTag revert.
 images:
   - name: ghcr.io/vimalmenon/web-completeautomate-preview
-    newTag: "b2468deb0cd0350927d2bbe8fb450373d21d48ae"
+    newTag: "3dcbab714a0e80f799480fc31cc093390137bb97"
