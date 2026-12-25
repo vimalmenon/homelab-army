@@ -8,4 +8,4 @@ resources:
 
 images:
   - name: ghcr.io/vimalmenon/micro-army/atlas
-    newTag: "31d057e"
+    newTag: "661cb77"
