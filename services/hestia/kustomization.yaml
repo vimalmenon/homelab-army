@@ -26,6 +26,8 @@ resources:
   - cronjob-ai-po-digest.yaml
   - cronjob-weight-check-reminder.yaml
   - cronjob-weekly-backup-check.yaml
+  - configmap-agent-self-improvement.yaml
+  - cronjob-agent-self-improvement.yaml
 
 images:
   - name: ghcr.io/vimalmenon/micro-army/hestia

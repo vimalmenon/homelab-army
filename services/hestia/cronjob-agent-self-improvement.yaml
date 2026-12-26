@@ -1,0 +1,77 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: agent-self-improvement-daily
+  namespace: microservices
+  labels:
+    app: hestia-agent-self-improvement
+spec:
+  # Daily self-improvement digest (COM-43): lessons extraction, objectives
+  # review, performance metrics (success rate/outcome quality) and skill/prompt
+  # suggestions for all enabled agents.
+  # Configurable schedule: patch spec.schedule via kustomize overlay (default 2 AM HKT).
+  schedule: "0 2 * * *"
+  timeZone: "Asia/Hong_Kong"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 2
+  startingDeadlineSeconds: 300
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      ttlSecondsAfterFinished: 600
+      template:
+        metadata:
+          labels:
+            app: hestia-agent-self-improvement
+        spec:
+          restartPolicy: Never
+          containers:
+            - name: dispatch
+              image: curlimages/curl:8.9.1
+              imagePullPolicy: IfNotPresent
+              command:
+                - /bin/sh
+                - -c
+                - |
+                  set -e
+                  body='{"max_lessons":3,"dry_run":false}'
+                  if [ -n "${AGENT_LIST:-}" ]; then
+                    agents=""
+                    old_ifs="$IFS"
+                    IFS=','
+                    for a in $AGENT_LIST; do
+                      a=$(printf '%s' "$a" | tr -d '[:space:]')
+                      if [ -n "$a" ]; then
+                        if [ -n "$agents" ]; then agents="$agents,"; fi
+                        agents="${agents}\"${a}\""
+                      fi
+                    done
+                    IFS="$old_ifs"
+                    if [ -n "$agents" ]; then
+                      body="{\"agents\":[${agents}],\"max_lessons\":3,\"dry_run\":false}"
+                    fi
+                  fi
+                  curl -sf --max-time 600 --retry 3 --retry-delay 3 --retry-connrefused -X POST \
+                    -H "X-API-Key: ${HESTIA_API_KEY}" \
+                    -H "Content-Type: application/json" \
+                    -d "$body" \
+                    http://hestia.microservices.svc.cluster.local:8000/api/v1/internal/agent-self-improvement/daily
+              env:
+                - name: HESTIA_API_KEY
+                  valueFrom:
+                    secretKeyRef:
+                      name: hestia-secrets
+                      key: api_key
+                - name: AGENT_LIST
+                  valueFrom:
+                    configMapKeyRef:
+                      name: agent-self-improvement-config
+                      key: AGENTS
+              resources:
+                requests:
+                  cpu: 10m
+                  memory: 16Mi
+                limits:
+                  cpu: 100m
+                  memory: 64Mi
