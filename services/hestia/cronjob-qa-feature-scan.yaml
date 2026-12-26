@@ -1,0 +1,50 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: qa-feature-scan
+  namespace: microservices
+  labels:
+    app: hestia-qa-feature-scan
+spec:
+  # Daily QA feature scanner for business-logic documentation (COM-53), via Horae.
+  schedule: "30 4 * * *"
+  timeZone: "Asia/Hong_Kong"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 2
+  startingDeadlineSeconds: 300
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      ttlSecondsAfterFinished: 600
+      template:
+        metadata:
+          labels:
+            app: hestia-qa-feature-scan
+        spec:
+          restartPolicy: Never
+          containers:
+            - name: dispatch
+              image: curlimages/curl:8.9.1
+              imagePullPolicy: IfNotPresent
+              command:
+                - /bin/sh
+                - -c
+                - |
+                  set -e
+                  curl -sf --max-time 360 --retry 3 --retry-delay 3 --retry-connrefused -X POST \
+                    -H "X-API-Key: ${HORAE_API_KEY}" \
+                    http://horae.microservices.svc.cluster.local:8000/api/v1/dispatch/qa-feature-scan
+              env:
+                - name: HORAE_API_KEY
+                  valueFrom:
+                    secretKeyRef:
+                      name: horae-secrets
+                      key: api_key
+              resources:
+                requests:
+                  cpu: 10m
+                  memory: 16Mi
+                limits:
+                  cpu: 100m
+                  memory: 64Mi
