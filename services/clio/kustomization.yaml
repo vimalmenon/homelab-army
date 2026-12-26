@@ -5,6 +5,9 @@ resources:
   - deployment.yaml
   - service.yaml
   - servicemonitor.yaml
+  - postgres-statefulset.yaml
+  - postgres-service.yaml
+  - pvc-postgres.yaml
 
 images:
   - name: ghcr.io/vimalmenon/micro-army/clio

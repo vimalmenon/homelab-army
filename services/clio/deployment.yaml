@@ -44,6 +44,18 @@ spec:
             secretKeyRef:
               name: aws-dynamo-creds
               key: AWS_SECRET_ACCESS_KEY
+        - name: CLIO_BACKEND
+          value: "dynamo"
+        - name: CLIO_DUAL_WRITE
+          value: "false"
+        - name: CLIO_DATABASE_URL
+          valueFrom:
+            secretKeyRef:
+              name: clio-postgres-credentials
+              key: database_url
+              optional: true
+        - name: CLIO_PG_TABLE
+          value: "vimal"
         livenessProbe:
           httpGet:
             path: /health
