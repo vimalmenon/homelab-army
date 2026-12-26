@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: agent-self-improvement-config
+  namespace: microservices
+  labels:
+    app: hestia-agent-self-improvement
+data:
+  # Comma-separated agent ids to process in the daily self-improvement digest
+  # (e.g. "oracle,product-owner,code-analyst"). Empty = all enabled agents in
+  # the role catalog. Schedule is configured on the CronJob spec.schedule field.
+  AGENTS: ""
