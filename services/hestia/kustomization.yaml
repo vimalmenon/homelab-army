@@ -31,4 +31,4 @@ resources:
 
 images:
   - name: ghcr.io/vimalmenon/micro-army/hestia
-    newTag: "c07f6aa"
+    newTag: "17bae08"
