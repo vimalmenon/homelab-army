@@ -36,9 +36,9 @@ spec:
               name: llm-api-creds
               key: DASHSCOPE_API_KEY
         - name: LLM_MODEL
-          value: qwen-plus
+          value: qwen3.7-plus
         - name: LLM_BASE_URL
-          value: https://dashscope-intl.aliyuncs.com/compatible-mode/v1
+          value: https://coding-intl.dashscope.aliyuncs.com/v1
         - name: TELEGRAM_BOT_TOKEN
           valueFrom:
             secretKeyRef:
