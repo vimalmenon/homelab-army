@@ -38,7 +38,7 @@ spec:
         - name: LLM_MODEL
           value: qwen-plus
         - name: LLM_BASE_URL
-          value: https://dashscope.aliyuncs.com/compatible-mode/v1
+          value: https://dashscope-intl.aliyuncs.com/compatible-mode/v1
         - name: TELEGRAM_BOT_TOKEN
           valueFrom:
             secretKeyRef:
