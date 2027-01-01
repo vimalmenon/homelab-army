@@ -29,6 +29,7 @@ Kafka 3.7.0 (Scala 2.13) is installed at `/opt/kafka`. The installation includes
 - Data directory: `/var/lib/kafka` (default)
 - Logs: `/opt/kafka/logs`
 - Config: `/opt/kafka/config/server.properties`
+- **Important:** `advertised.listeners=PLAINTEXT://192.168.10.113:9092` (set to IP, not hostname, so external clients can resolve)
 
 **Working commands:**
 
