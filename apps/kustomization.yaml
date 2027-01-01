@@ -23,6 +23,7 @@ resources:
   - horae.yaml
   - homelab-backup.yaml
   - iris.yaml
+  - kafka-ui.yaml
   - k3s-server-backup.yaml
   - linkwarden.yaml
   - metallb.yaml

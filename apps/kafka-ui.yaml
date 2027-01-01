@@ -1,0 +1,43 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: kafka-ui
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://provectus.github.io/kafka-ui-charts
+    chart: kafka-ui
+    targetRevision: 0.7.2
+    helm:
+      releaseName: kafka-ui
+      values: |
+        envs:
+          config:
+            KAFKA_CLUSTERS_0_NAME: "vmpi01-kafka"
+            KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: "192.168.10.113:9092"
+            KAFKA_CLUSTERS_0_ZOOKEEPER: "192.168.10.113:2181"
+
+        service:
+          type: ClusterIP
+          port: 8080
+
+        ingress:
+          enabled: false
+
+        resources:
+          limits:
+            memory: 512Mi
+            cpu: 500m
+          requests:
+            memory: 256Mi
+            cpu: 250m
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: microservices
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
