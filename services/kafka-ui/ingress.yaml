@@ -5,14 +5,8 @@ metadata:
   namespace: microservices
   annotations:
     cert-manager.io/cluster-issuer: letsencrypt-prod
-    traefik.ingress.kubernetes.io/router.tls: "true"
-    traefik.ingress.kubernetes.io/router.middlewares: microservices-redirect-https@kubernetescrd
 spec:
   ingressClassName: traefik
-  tls:
-    - hosts:
-        - kafka.completeautomate.com
-      secretName: kafka-ui-tls
   rules:
     - host: kafka.completeautomate.com
       http:
