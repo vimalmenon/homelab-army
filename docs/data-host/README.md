@@ -1,3 +1,67 @@
+## vmpi01 (192.168.10.113) - Kafka Data Host
+
+`vmpi01` is a second RISC-V data host running Apache Kafka for event streaming. Like vmpi05, it runs RevyOS (Debian sid base) on riscv64 with 4 CPUs, 16 GB RAM, and 116 GB eMMC.
+
+### Apache Kafka 3.7.0
+
+Kafka 3.7.0 (Scala 2.13) is installed at `/opt/kafka`. The installation includes Zookeeper for coordination.
+
+**Services:**
+
+| Service | Port | Status |
+|---------|------|--------|
+| Kafka | 9092 | `systemctl status kafka` |
+| Zookeeper | 2181 | `systemctl status zookeeper` |
+
+**Configuration:**
+- Installation path: `/opt/kafka`
+- Data directory: `/var/lib/kafka` (default)
+- Logs: `/opt/kafka/logs`
+- Config: `/opt/kafka/config/server.properties`
+
+**Working commands:**
+
+```bash
+# Produce message
+echo "message" | /opt/kafka/bin/kafka-console-producer.sh --bootstrap-server localhost:9092 --topic <topic-name>
+
+# Consume messages
+/opt/kafka/bin/kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic <topic-name> --from-beginning
+
+# List topics
+/opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --list
+
+# Create topic
+/opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --create --topic <topic-name> --partitions 1 --replication-factor 1
+```
+
+**Tested operations:**
+
+| Test | Result |
+|------|--------|
+| Create topic | ✅ `test-topic` created |
+| Produce message | ✅ "Test from RISC-V" published |
+| Consume message | ✅ Message received successfully |
+
+**Systemd services:**
+
+```bash
+# Start/stop/restart
+sudo systemctl start kafka zookeeper
+sudo systemctl stop kafka zookeeper
+sudo systemctl restart kafka
+
+# Check status
+sudo systemctl status kafka zookeeper
+```
+
+**Notes:**
+- k3s-agent was removed from this host (previously attempting to connect to wrong network)
+- Kafka is configured as a single-node cluster (no replication)
+- Suitable for development/testing workloads, not production HA
+
+---
+
 # vmpi05 data host handover (COM-9978)
 
 Operational runbook (monitoring, alerts, host failure, disk growth, upgrade and credential rotation): [runbook.md](runbook.md).
